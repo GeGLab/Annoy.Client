@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "Automático",
   "settings.displayMode.desktop": "Desktop",
   "settings.displayMode.mobile": "Mobile",
-  "settings.displayMode.hint": "Automático usa Desktop em janelas a partir de 940 px de largura e Mobile nas menores."
+  "settings.displayMode.hint": "Automático usa Desktop em janelas a partir de 940 px de largura e Mobile nas menores.",
+  "services.close": "Fechar"
 }

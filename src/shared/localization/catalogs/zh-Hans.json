@@ -1244,7 +1244,7 @@
   "common.e0520b5efa74": "仅图标",
   "common.fcdc546da7fe": "它会从栏中消失，但仍保持登录状态。通过“+”或“设置”中的返回。",
   "common.dd680772877e": "隐藏",
-  "common.9b6bb68d29b1": "充值",
+  "common.9b6bb68d29b1": "重新加载",
   "common.ba25e7dd2cb3": "删除选项卡",
   "common.dd49ceecd860": "加载中 ",
   "common.4d9b55d71c0c": "登录后会使用您的昵称打开服务器上已有的 TeamSpeak 应用程序。",
@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "自动",
   "settings.displayMode.desktop": "桌面",
   "settings.displayMode.mobile": "移动",
-  "settings.displayMode.hint": "自动：窗口宽度不小于 940 px 时使用桌面，更小时使用移动。"
+  "settings.displayMode.hint": "自动：窗口宽度不小于 940 px 时使用桌面，更小时使用移动。",
+  "services.close": "关闭"
 }

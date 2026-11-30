@@ -117,6 +117,15 @@ const bridge = {
     show: (service: Service) => ipcRenderer.send("service:show", { id: service.id, kind: service.kind, name: service.name, url: service.url }),
     hide: () => ipcRenderer.send("service:hide"),
     reload: (id: string) => ipcRenderer.send("service:reload", id),
+    /** Stops the page (and its notifications) but keeps the login and the tab. */
+    close: (id: string) => ipcRenderer.send("service:close", id),
+    /** Services whose page is running. */
+    openList: () => ipcRenderer.invoke("service:open-list") as Promise<string[]>,
+    onOpenState(listener: (id: string, open: boolean) => void): () => void {
+      const handler = (_e: IpcRendererEvent, id: string, open: boolean) => listener(id, open);
+      ipcRenderer.on("service:open-state", handler);
+      return () => ipcRenderer.off("service:open-state", handler);
+    },
     /** Closes the view and clears its login. */
     remove: (id: string) => ipcRenderer.invoke("service:remove", id) as Promise<void>,
     /** Where the native view goes: the page's main area, in window coordinates. */

@@ -158,11 +158,24 @@ export function useAppStartup() {
   useEffect(() => {
     void import("./store.ts").then(s=>s.restoreSavedAccounts()).then(()=>import("./features/integrations/vpngo.ts")).then(v=>v.initVpngoRoutes()).then(()=>{connectAll();void import("./auth/session.ts").then(g=>g.restoreSession()).then(()=>{initSocial();requestServerProfiles();});});
     if (getState().view.kind !== "home") navigate(getState().view);
-    return window.annoy?.services.onBadge((id, badge) =>
+    const services = window.annoy?.services;
+    const offBadge = services?.onBadge((id, badge) =>
       setState((s) => {
         s.serviceBadges[id] = badge;
       }),
     );
+    const offOpen = services?.onOpenState((id, open) =>
+      setState((s) => {
+        if (open) s.openServices[id] = true;
+        else delete s.openServices[id];
+      }),
+    );
+    void services?.openList().then((ids) =>
+      setState((s) => {
+        for (const id of ids) s.openServices[id] = true;
+      }),
+    );
+    return () => { offBadge?.(); offOpen?.(); };
   }, []);
 }
 

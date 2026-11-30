@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "Automatique",
   "settings.displayMode.desktop": "Ordinateur",
   "settings.displayMode.mobile": "Mobile",
-  "settings.displayMode.hint": "Automatique utilise Ordinateur dans les fenêtres d'au moins 940 px de large et Mobile dans les plus petites."
+  "settings.displayMode.hint": "Automatique utilise Ordinateur dans les fenêtres d'au moins 940 px de large et Mobile dans les plus petites.",
+  "services.close": "Fermer"
 }
