@@ -60,3 +60,53 @@ test("browser services get a native right-click menu, without Inspect, unless th
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("closing a browser service stops its page but keeps the tab and the login", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "annoy-service-close-test-"));
+  const auth = await globalAuthFixture();
+  const env = { ...process.env, ANNOY_GLOBAL_URL: auth.url, ANNOY_TEST_DATA: directory, ELECTRON_RENDERER_URL: "http://127.0.0.1:5178" };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const app = await electron.launch({ executablePath: require("electron"), args: [resolve("tests/fixtures/electron.cjs")], env });
+  try {
+    const page = await app.firstWindow();
+    await auth.authenticate(page);
+    await expect(page.locator(".welcome")).toBeVisible();
+    await app.context().route("https://browser.test/**", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>(2) Browser</title>" }));
+    await page.evaluate(async () => {
+      const { addService } = await import(/* @vite-ignore */ `${location.origin}/src/client.ts`);
+      addService({ id: "browser", kind: "web", name: "Browser", url: "https://browser.test" });
+    });
+    const running = () => app.evaluate(({ webContents }) => webContents.getAllWebContents().filter(wc => !wc.isDestroyed() && wc.getURL().startsWith("https://browser.test")).length);
+    await expect.poll(running).toBe(1);
+    const tab = page.locator(".tab-item.service[aria-label='Browser']");
+    await expect(tab.locator(".tab-badge")).toHaveText("2");
+    // The site's login lives in the service partition.
+    await app.evaluate(({ session }) => session.fromPartition("persist:service-browser").cookies.set({ url: "https://browser.test", name: "login", value: "kept", expirationDate: Date.now() / 1000 + 3600 }));
+    // Over the service the menu opens in the native overlay; from another page it opens in the page.
+    await page.evaluate(async () => {
+      const { navigate } = await import(/* @vite-ignore */ `${location.origin}/src/client.ts`);
+      navigate({ kind: "home", accountId: null, dmId: null });
+    });
+    await expect(page.locator(".welcome")).toBeVisible();
+
+    await tab.click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Fechar" }).click();
+    await expect.poll(running).toBe(0);
+    await expect(tab).toBeVisible();
+    await expect(tab).not.toHaveClass(/active/);
+    await expect(tab.locator(".tab-badge")).toHaveCount(0);
+    const cookies = await app.evaluate(({ session }) => session.fromPartition("persist:service-browser").cookies.get({ name: "login" }).then(list => list.map(c => c.value)));
+    expect(cookies).toEqual(["kept"]);
+    await tab.click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Fechar" })).toBeDisabled();
+    await page.keyboard.press("Escape");
+
+    await tab.click();
+    await expect.poll(running).toBe(1);
+    await expect(tab).toHaveClass(/active/);
+  } finally {
+    await app.close();
+    await auth.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

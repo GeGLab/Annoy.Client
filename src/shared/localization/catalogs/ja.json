@@ -1244,7 +1244,7 @@
   "common.e0520b5efa74": "アイコンのみ",
   "common.fcdc546da7fe": "バーからは消えますが、ログインしたままです。「+」または「設定」から戻ります。",
   "common.dd680772877e": "隠す",
-  "common.9b6bb68d29b1": "リチャージ",
+  "common.9b6bb68d29b1": "再読み込み",
   "common.ba25e7dd2cb3": "タブを削除する",
   "common.dd49ceecd860": "読み込み中 ",
   "common.4d9b55d71c0c": "サインインすると、サーバー上にすでにある TeamSpeak アプリがニックネームで開きます。",
@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "自動",
   "settings.displayMode.desktop": "デスクトップ",
   "settings.displayMode.mobile": "モバイル",
-  "settings.displayMode.hint": "自動では、幅 940 px 以上のウィンドウでデスクトップ、それより小さいウィンドウでモバイルを使います。"
+  "settings.displayMode.hint": "自動では、幅 940 px 以上のウィンドウでデスクトップ、それより小さいウィンドウでモバイルを使います。",
+  "services.close": "閉じる"
 }

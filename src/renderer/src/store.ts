@@ -194,6 +194,8 @@ export interface AppState {
   /** Browser services and launchers shown as tabs, in tab order. */
   services: Service[];
   serviceBadges: Record<string, string | null>;
+  /** Browser services whose page is running in the main process. */
+  openServices: Record<string, true>;
   toast: { id: number; text: string } | null;
   /** Owned by the main process; null outside Electron. */
   update: UpdateState | null;
@@ -368,6 +370,7 @@ let state: AppState = {
   settings: load(SETTINGS_KEY, DEFAULT_SETTINGS),
   services: initialServices(),
   serviceBadges: {},
+  openServices: {},
   toast: null,
   update: null,
   updateDismissed: null,

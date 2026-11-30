@@ -484,6 +484,17 @@ export async function removeService(id: string): Promise<void> {
   await window.annoy?.services.remove(id);
 }
 
+/** Stops a browser service's page, and its notifications, keeping the tab and the login. */
+export function closeService(id: string): void {
+  const view = getState().view;
+  if (view.kind === "service" && view.serviceId === id) navigate({ kind: "home", accountId: getState().accounts[0]?.id ?? null, dmId: null });
+  setState((s) => {
+    delete s.serviceBadges[id];
+    delete s.openServices[id];
+  });
+  window.annoy?.services.close(id);
+}
+
 /** Hides a tab from the bar without removing it (or its login). */
 export function setServiceHidden(id: string, hidden: boolean): void {
   const view = getState().view;

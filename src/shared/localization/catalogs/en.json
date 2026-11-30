@@ -1244,7 +1244,7 @@
   "common.e0520b5efa74": "Icon only",
   "common.fcdc546da7fe": "It disappears from the bar, but remains logged in. Go back through + or in Settings.",
   "common.dd680772877e": "Hide",
-  "common.9b6bb68d29b1": "Recharge",
+  "common.9b6bb68d29b1": "Reload",
   "common.ba25e7dd2cb3": "Remove tab",
   "common.dd49ceecd860": "Loading ",
   "common.4d9b55d71c0c": "Signing in opens the TeamSpeak app already on the server, with your nickname.",
@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "Automatic",
   "settings.displayMode.desktop": "Desktop",
   "settings.displayMode.mobile": "Mobile",
-  "settings.displayMode.hint": "Automatic uses Desktop in windows 940 px wide or more and Mobile in smaller ones."
+  "settings.displayMode.hint": "Automatic uses Desktop in windows 940 px wide or more and Mobile in smaller ones.",
+  "services.close": "Close"
 }

@@ -66,7 +66,7 @@ const stopActivity = registerActivity(ipcMain, () => win, () => appAccess.getSta
 app.on("will-quit", stopActivity);
 app.on("will-quit", stopScreenAudioNow);
 /** One sandboxed view per browser service, created on first open and kept alive. */
-const views = new Map<string, { view: WebContentsView; service: Service }>();
+const views = new Map<string, { view: WebContentsView; service: Service; popups: Set<BrowserWindow> }>();
 let shownService: string | null = null;
 const serviceWindows = new Set<BrowserWindow>();
 /** The account website (sign-up, password, recovery). */
@@ -85,11 +85,7 @@ let resettingRenderer = false;
 const appAccess = createAppAccess(authUrl, state => {
   if (!state.allowed) {
     showService(null);
-    for (const entry of views.values()) {
-      win?.contentView.removeChildView(entry.view);
-      entry.view.webContents.close();
-    }
-    views.clear();
+    for (const id of [...views.keys()]) closeService(id);
     for (const popup of serviceWindows) if (!popup.isDestroyed()) popup.destroy();
     serviceWindows.clear();
     closeAllTheater();
@@ -245,7 +241,12 @@ function ensureView(service: Service): WebContentsView {
     openExternal(url);
     return { action: "deny" };
   });
-  wc.on("did-create-window", popup => { serviceWindows.add(popup); popup.on("closed", () => serviceWindows.delete(popup)); });
+  const popups = new Set<BrowserWindow>();
+  wc.on("did-create-window", popup => {
+    serviceWindows.add(popup);
+    popups.add(popup);
+    popup.on("closed", () => { serviceWindows.delete(popup); popups.delete(popup); });
+  });
   // Sites with a menu of their own (Discord on a message) cancel the event; this one covers the rest.
   wc.on("context-menu", (_event, params) => showNativeMenu(wc, params, true));
   wc.on("will-navigate", (event, url) => {
@@ -263,8 +264,28 @@ function ensureView(service: Service): WebContentsView {
   void wc.loadURL(service.url).catch(() => undefined);
   win?.contentView.addChildView(view);
   view.setVisible(false);
-  views.set(service.id, { view, service });
+  views.set(service.id, { view, service, popups });
+  win?.webContents.send("service:open-state", service.id, true);
   return view;
+}
+
+/**
+ * Stops a browser service (no page, no sound, no notifications) but keeps its partition,
+ * so the login survives and the next click on its tab opens it again.
+ */
+function closeService(id: string): Service | null {
+  const entry = views.get(id);
+  if (!entry) return null;
+  views.delete(id);
+  if (shownService === id) shownService = null;
+  for (const popup of entry.popups) if (!popup.isDestroyed()) popup.destroy();
+  if (win && !win.isDestroyed()) {
+    win.contentView.removeChildView(entry.view);
+    win.webContents.send("service:badge", id, null);
+    win.webContents.send("service:open-state", id, false);
+  }
+  if (!entry.view.webContents.isDestroyed()) entry.view.webContents.close();
+  return entry.service;
 }
 
 function showService(service: Service | null): void {
@@ -336,14 +357,8 @@ function layoutMenuOverlay(): void {
 
 /** Closes a removed service and forgets its login. */
 async function removeService(id: string): Promise<void> {
-  const entry = views.get(id);
-  if (entry) {
-    win?.contentView.removeChildView(entry.view);
-    entry.view.webContents.close();
-    views.delete(id);
-    await session.fromPartition(partitionFor(entry.service)).clearStorageData();
-  }
-  if (shownService === id) shownService = null;
+  const service = closeService(id);
+  if (service) await session.fromPartition(partitionFor(service)).clearStorageData();
 }
 
 /** Only services the renderer describes with an https start page are hosted. */
@@ -635,6 +650,10 @@ ipcMain.on("service:reload", (event, id: unknown) => {
   if (!authorized(event)) return;
   if (typeof id === "string") views.get(id)?.view.webContents.reload();
 });
+ipcMain.on("service:close", (event, id: unknown) => {
+  if (authorized(event) && typeof id === "string") closeService(id);
+});
+ipcMain.handle("service:open-list", event => (fromRenderer(event) ? [...views.keys()] : []));
 ipcMain.handle("service:remove", (event, id: unknown) => (authorized(event) && typeof id === "string" ? removeService(id) : undefined));
 ipcMain.on("service:bounds", (event, raw: unknown) => {
   if (!authorized(event)) return;

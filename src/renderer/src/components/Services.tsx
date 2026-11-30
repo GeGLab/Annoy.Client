@@ -3,7 +3,7 @@ import {t as translate} from "../../../shared/localization/index.ts";
 import { ServiceLogo } from "./ServiceLogo.tsx";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { CATALOG, catalogEntry, teamspeakLink, type CatalogEntry, type Service, type TabDisplay, type TabPlacement, type TeamSpeakServer } from "../../../shared/services.ts";
-import { addService, navigate, openServer, removeService, setServiceHidden, updateService } from "../client.ts";
+import { addService, closeService, navigate, openServer, removeService, setServiceHidden, updateService } from "../client.ts";
 import { initials } from "../format.tsx";
 import { getState, useStore, type Settings } from "../store.ts";
 import { closeModal, Field, Icon, Modal, openModal } from "./ui.tsx";
@@ -36,9 +36,13 @@ function confirmRemoveService(service: Service): void {
 /** Right-click options for a service tab; the full settings stay in the modal. */
 function ServiceTabMenu({ service, children }: { service: Service; children: ReactNode }) {
   const defaults = useStore((s) => s.settings);
+  const open = useStore((s) => !!s.openServices[service.id]);
   const entries: MenuEntry[] = [
     { kind: "label", text: service.name },
-    ...(service.kind !== "teamspeak" ? [{ kind: "item", id: "reload", icon: "refresh", text: translate("common.9b6bb68d29b1"), run: () => window.annoy?.services.reload(service.id) } as const] : []),
+    ...(service.kind !== "teamspeak" ? [
+      { kind: "item", id: "reload", icon: "refresh", text: translate("common.9b6bb68d29b1"), disabled: !open, run: () => window.annoy?.services.reload(service.id) } as const,
+      { kind: "item", id: "close", icon: "power", text: translate("services.close"), disabled: !open, run: () => closeService(service.id) } as const,
+    ] : []),
     { kind: "item", id: "hide", icon: "eyeOff", text: translate("common.dd680772877e"), run: () => setServiceHidden(service.id, true) },
     { kind: "separator" },
     { kind: "label", text: translate("common.c777cba8ebf0") },

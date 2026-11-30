@@ -1244,7 +1244,7 @@
   "common.e0520b5efa74": "Solo icona",
   "common.fcdc546da7fe": "Scompare dalla barra, ma resta loggato. Torna indietro tramite + o in Impostazioni.",
   "common.dd680772877e": "Nasconditi",
-  "common.9b6bb68d29b1": "Ricaricare",
+  "common.9b6bb68d29b1": "Ricarica",
   "common.ba25e7dd2cb3": "Rimuovi scheda",
   "common.dd49ceecd860": "Caricamento in corso ",
   "common.4d9b55d71c0c": "L'accesso apre l'app TeamSpeak già sul server, con il tuo nickname.",
@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "Automatica",
   "settings.displayMode.desktop": "Desktop",
   "settings.displayMode.mobile": "Mobile",
-  "settings.displayMode.hint": "Automatica usa Desktop nelle finestre larghe almeno 940 px e Mobile in quelle più piccole."
+  "settings.displayMode.hint": "Automatica usa Desktop nelle finestre larghe almeno 940 px e Mobile in quelle più piccole.",
+  "services.close": "Chiudi"
 }

@@ -2738,5 +2738,6 @@
   "settings.displayMode.auto": "Automático",
   "settings.displayMode.desktop": "Escritorio",
   "settings.displayMode.mobile": "Móvil",
-  "settings.displayMode.hint": "Automático usa Escritorio en ventanas de 940 px de ancho o más y Móvil en las más pequeñas."
+  "settings.displayMode.hint": "Automático usa Escritorio en ventanas de 940 px de ancho o más y Móvil en las más pequeñas.",
+  "services.close": "Cerrar"
 }
