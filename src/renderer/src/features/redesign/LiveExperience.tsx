@@ -80,7 +80,7 @@ export function CommunityPulse({ accountId, state, me }: { accountId: string; st
 }
 
 export function PersonalHeading() {
-  return <div className="live-personal-heading"><span className="live-eyebrow">{t("redesign.personalEyebrow")}</span><strong>{t("redesign.personalTitle")}<span aria-hidden>✳</span></strong></div>;
+  return <div className="live-personal-heading"><span className="live-eyebrow">{t("redesign.personalEyebrow")}</span><strong>{t("redesign.personalTitle")}</strong></div>;
 }
 
 /** The prototype's activity cards, populated only from this identity's real friends. */

@@ -184,7 +184,6 @@
 .live-personal-heading { padding: 26px 22px 20px; min-height: 104px; border-bottom: 1px solid var(--border); }
 .live-personal-heading > .live-eyebrow { font-size: 7px; letter-spacing: 1.2px; }
 .live-personal-heading > strong { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 650; letter-spacing: -.9px; margin-top: 8px; }
-.live-personal-heading > strong > span { color: var(--accent-strong); font-size: 28px; }
 .live-redesign .channels:has(.live-personal-heading) .channels-header.static { min-height: 34px; height: 34px; font-size: 10px; border-bottom: 0; color: var(--text-muted); padding: 10px 20px 0; }
 .live-redesign .channels:has(.live-personal-heading) .channels-header.static > .icon { display: none; }
 .live-redesign .channel.dm { min-height: 46px; gap: 10px; padding-block: 8px; }
