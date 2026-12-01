@@ -417,6 +417,9 @@ test("clicking a friend's name or row opens the conversation, not only the messa
         s.view = { kind: "home", accountId: null, dmId: null };
       });
     });
+    // The Home sidebar heading names the place plainly, without a decorative mark.
+    await expect(page.locator(".live-personal-heading > strong")).toHaveText("Seu Annoy");
+    await page.locator(".live-personal-heading").screenshot({ path: join(capture, "home-heading-dark.png") });
     const openDm = () => page.evaluate(async () => (await import(/* @vite-ignore */ `${location.origin}/src/store.ts`)).getState().view.dmId ?? null);
     const backToFriends = async () => {
       await page.evaluate(async () => { const { setState } = await import(/* @vite-ignore */ `${location.origin}/src/store.ts`); setState((s: any) => { s.view = { kind: "home", accountId: null, dmId: null }; }); });
