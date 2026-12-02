@@ -1,3 +1,4 @@
+import { ShortcutsModal } from "./features/shortcuts/Shortcuts.tsx";
 import { bindVoiceShortcuts } from "./lib/voice-shortcuts.ts";
 import { CallWindow } from "./components/CallWindow.tsx";
 import {useLocalization,applyTextPreferences} from "./lib/localization.ts";
@@ -56,6 +57,7 @@ function Modals() {
   if (!modal) return null;
   switch (modal.kind) {
     case "switchAccount": return <SwitchAccountModal />;
+    case "shortcuts": return <ShortcutsModal />;
     case "search": return <SearchDialog accountId={modal.accountId} serverId={modal.serverId} channelId={modal.channelId}/>;
     case "addAccount":
       return <AddAccountModal key={modal.address ?? modal.accountId ?? modal.rememberedId ?? "new"} />;

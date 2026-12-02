@@ -1,3 +1,4 @@
+import { previewText } from "../../format.tsx";
 import { personOf } from "../../social/profiles.ts";
 import {localizationPreferences} from "../../../../shared/localization/index.ts";
 import {t as translate} from "../../../../shared/localization/index.ts";
@@ -175,7 +176,7 @@ export default function SearchDialog({ accountId, serverId, channelId }: { accou
                 <strong>{personOf(message.author).displayName}</strong>
                 <time>{new Date(message.createdAt).toLocaleString(localizationPreferences().region,{hourCycle:localizationPreferences().hourCycle})}</time>
               </header>
-              <p>{message.content || translate("common.36c4a07428f6",{p0:(message.attachments.length)})}</p>
+              <p>{previewText(message.content, () => undefined) || translate("common.36c4a07428f6",{p0:(message.attachments.length)})}</p>
               <small>
                 {resultServer ? `#${channelName}` : translate("common.4e19907ae2f0")}
                 {message.attachments.length > 0 ? translate("common.97098c55fd0c",{p0:(message.attachments.length)}) : ""}

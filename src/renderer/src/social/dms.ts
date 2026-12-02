@@ -1,3 +1,4 @@
+import { plainText } from "../features/messages/markdown.ts";
 import { t as translate } from "../../../shared/localization/index.ts";
 import { accountIdentityKey } from "../auth/session.ts";
 import { getState, toast } from "../store.ts";
@@ -458,7 +459,7 @@ function arrived(conversationId: string, message: DmMessage, live: boolean): voi
   if (!document.hasFocus() || s.view.kind === "service") {
     const sender = social().profiles[message.senderId];
     try {
-      const n = new Notification(displayName(sender) || "Annoy", { body: message.state === "undecryptable" ? translate("social.newMessage") : message.content.slice(0, 140) || translate("social.sentAttachment"), silent: true });
+      const n = new Notification(displayName(sender) || "Annoy", { body: message.state === "undecryptable" ? translate("social.newMessage") : plainText(message.content, { user: () => "@…", channel: () => "#…" }).slice(0, 140) || translate("social.sentAttachment"), silent: true });
       n.onclick = () => window.focus();
     } catch {
       /* the badge remains */

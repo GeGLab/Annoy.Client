@@ -20,6 +20,7 @@ import { deviceChoice, savedDevice, selectableDevices, shownDevice } from "../..
 import { applyTheme } from "../../lib/theme.ts";
 import { registerNavigationGuard, requestNavigation } from "../../lib/navigation-guard.ts";
 import { AppearanceSettings } from "../AppearanceSettings.tsx";
+import { ShortcutSettings } from "../../features/shortcuts/Shortcuts.tsx";
 import { Input } from "../ui/input.tsx";
 import { ActivityCard } from "../../features/activity/ActivityCard.tsx";
 import { AnnoySteamConnection, SteamConnection } from "../../features/activity/SteamConnection.tsx";
@@ -55,6 +56,7 @@ let SETTINGS_PAGES: { id: string; label: string; icon: IconName; search: string 
   { id: "expressions", label: translate("expression.728001e6a865"), icon: "smile", search: translate("settings.8531d86304ac") },
   { id: "voice", label: translate("settings.7bb3eccdf5f8"), icon: "mic", search: translate("settings.7e1b71648e19") },
   { id: "appearance", label: translate("settings.04f9f0a78dbe"), icon: "palette", search: translate("settings.ae256cfcdedc") },
+  { id: "shortcuts", label: translate("shortcuts.title"), icon: "keyboard", search: translate("shortcuts.search.words") },
   { id: "tabs", label: translate("settings.0ac1d8649dc7"), icon: "sliders", search: translate("settings.1ae5d2bcf2c5") },
   { id: "integrations", label: translate("integrations.tab"), icon: "cable", search: translate("integrations.settings.search") },
   { id: "activity", label: translate("common.a5121730503f"), icon: "radio", search: translate("settings.a19ddf531397") },
@@ -458,6 +460,7 @@ export function UserSettingsModal() {
                 <AppearanceSettings settings={draft} update={update} />
               </section>
             )}
+            {page === "shortcuts" && <ShortcutSettings settings={draft} update={update} disabled={saving} />}
             {page === "localization"&&<LocalizationSettings draft={draft} onChange={update} disabled={saving}/>}
             {page === "desktop"&&<DesktopSettings status={desktopStatus} draft={desktopDraft} onChange={patch=>setDesktopDraft(current=>current?{...current,...patch}:current)} disabled={saving} loadError={desktopLoadError} refresh={refreshDesktop}/>}
             {page === "expressions" && <MediaLibrarySettings />}
@@ -715,6 +718,7 @@ onLocalizationChange(()=>{SETTINGS_PAGES=[
   { id: "expressions", label: translate("expression.728001e6a865"), icon: "smile", search: translate("settings.8531d86304ac") },
   { id: "voice", label: translate("settings.7bb3eccdf5f8"), icon: "mic", search: translate("settings.7e1b71648e19") },
   { id: "appearance", label: translate("settings.04f9f0a78dbe"), icon: "palette", search: translate("settings.ae256cfcdedc") },
+  { id: "shortcuts", label: translate("shortcuts.title"), icon: "keyboard", search: translate("shortcuts.search.words") },
   { id: "tabs", label: translate("settings.0ac1d8649dc7"), icon: "sliders", search: translate("settings.1ae5d2bcf2c5") },
   { id: "integrations", label: translate("integrations.tab"), icon: "cable", search: translate("integrations.settings.search") },
   { id: "activity", label: translate("common.a5121730503f"), icon: "radio", search: translate("settings.a19ddf531397") },

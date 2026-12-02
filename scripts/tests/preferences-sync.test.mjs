@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 // features/preferences/sync.ts: Aparência sealed in the Annoy account. The store, the cloud and the
 // session are stand-ins; the crypto is the real WebCrypto.
 const h = { mocks: [], listeners: new Set(), storage: new Map(), server: { version: 0, data: null, conflicts: 0, puts: 0 } };
-const settings = (patch = {}) => ({ theme: "dark", themePreset: "classic", accentColor: null, surfaceColor: null, appIcon: "classic", glassBlur: 16, glassTransparency: 40, displayMode: "auto", linkPreviewsSend: true, linkPreviewsShow: true, barPosition: "side", ...patch });
+const settings = (patch = {}) => ({ theme: "dark", themePreset: "classic", accentColor: null, surfaceColor: null, appIcon: "classic", glassBlur: 16, glassTransparency: 40, displayMode: "auto", linkPreviewsSend: true, linkPreviewsShow: true, shortcuts: {}, barPosition: "side", ...patch });
 h.state = { settings: settings() };
 globalThis.__annoyPreferenceTests = h;
 const stubs = new Map();

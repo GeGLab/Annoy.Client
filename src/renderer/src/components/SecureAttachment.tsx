@@ -6,6 +6,8 @@ import {apiFor} from '../client.ts';
 import {toast} from '../store.ts';
 import {Icon} from './ui.tsx';
 import {Button} from './ui/button.tsx';
+import {TextFile} from '../features/messages/CodeBlock.tsx';
+import {isTextFile} from '../features/messages/code-files.ts';
 
 const IMAGE=/^image\/(png|jpeg|gif|webp|avif)$/i;
 const formatSize=(bytes:number)=>bytes<1024*1024?`${number(Math.max(1,Math.ceil(bytes/1024)))} KiB`:`${number(bytes/1024/1024,{minimumFractionDigits:1,maximumFractionDigits:1})} MiB`;
@@ -34,5 +36,7 @@ export function SecureAttachment({accountId,message,file}:{accountId:string;mess
   {url&&<span className="attachment-expand"><Icon name="maximize" size={16}/></span>}
  </button>{viewer}</>;
  if(media&&url)return file.contentType.startsWith('video/')?<video className="attachment-video" controls src={url}/>:<audio controls src={url}/>;
- return <div className="attachment-file"><Icon name="paperclip" size={20}/><span><span className="attachment-name">{file.filename}</span><span className="muted">{formatSize(file.size)}</span></span><Button variant="ghost" size="sm" onClick={()=>void download()} disabled={loading}>{loading?translate("common.0911dfa616da"):translate("expression.b45ae836a031")}</Button></div>;
+ const card=<div className="attachment-file"><Icon name="paperclip" size={20}/><span><span className="attachment-name">{file.filename}</span><span className="muted">{formatSize(file.size)}</span></span><Button variant="ghost" size="sm" onClick={()=>void download()} disabled={loading}>{loading?translate("common.0911dfa616da"):translate("expression.b45ae836a031")}</Button></div>;
+ if(!media&&isTextFile(file.filename,file.contentType,file.size))return <TextFile key={file.id} id={`${accountId}/${file.id}`} name={file.filename} size={file.size} keep={!message.expiresAt} load={()=>apiFor(accountId).legacyAttachment(file).then(result=>result.bytes)} onDownload={()=>void download()}>{card}</TextFile>;
+ return card;
 }

@@ -222,6 +222,57 @@ test("a DM's link cards are made by the sender, travel encrypted, and the author
   }
 });
 
+test("a DM's long code block goes as an encrypted file and shows its lines; the up arrow edits the last message", async () => {
+  const stamp = Date.now().toString(36).slice(-5);
+  const alice = await account(`iva_${stamp}`), bruno = await account(`ivo_${stamp}`);
+  const a = await launch("a"), b = await launch("b");
+  const sealed: string[] = [];
+  a.page.on("request", (r) => { if (r.url().startsWith(CLOUD.ANNOY_CHAT_URL) && r.postData()) sealed.push(r.postData()!); });
+  try {
+    await signIn(a.page, alice);
+    await signIn(b.page, bruno);
+    await a.page.getByRole("button", { name: "Adicionar amigo" }).first().click();
+    await a.page.getByPlaceholder("nome de usuário ou ID Annoy").fill(bruno.name);
+    await a.page.getByRole("button", { name: "Enviar pedido" }).click();
+    await b.page.getByRole("button", { name: /Pendentes/ }).click();
+    await b.page.getByRole("button", { name: "Aceitar" }).click();
+    await a.page.getByRole("button", { name: "Online", exact: true }).click();
+    await a.page.locator(".friend").filter({ hasText: bruno.name }).getByRole("button", { name: "Mensagem", exact: true }).click();
+    const box = a.page.getByRole("textbox", { name: `Mensagem para ${bruno.name}` });
+    const one = (await box.boundingBox())!.height;
+    await box.fill(Array.from({ length: 30 }, (_, i) => `linha ${i}`).join("\n"));
+    expect((await box.boundingBox())!.height).toBeGreaterThan(one * 4);
+    await expect(a.page.locator(".composer .field-edge")).toHaveCount(1);
+    const code = Array.from({ length: 40 }, (_, i) => `SELECT ${i} AS coluna_${i};`).join("\n");
+    await box.fill(`**olha** ||isso||\n\`\`\`sql\n${code}\n\`\`\``);
+    await expect(a.page.getByLabel("Nome do arquivo")).toHaveValue("codigo.sql");
+    await a.page.screenshot({ path: test.info().outputPath("dm-pending.png") });
+    await box.press("Enter");
+    await b.page.locator(".channel.dm").filter({ hasText: alice.name }).click();
+    const got = b.page.locator(".message").last();
+    await expect(got.locator("strong").last()).toHaveText("olha", { timeout: 15_000 });
+    await expect(got.locator(".text-file")).toContainText("codigo.sql", { timeout: 15_000 });
+    await expect(got.locator(".text-file-line")).toHaveCount(8);
+    await expect(got.locator(".text-file-line").first()).toContainText("SELECT 0 AS coluna_0;");
+    await got.getByRole("button", { name: "Expandir" }).click();
+    await expect(got.locator(".text-file-line")).toHaveCount(40);
+    await b.page.screenshot({ path: test.info().outputPath("dm-file.png") });
+    expect(sealed.length).toBeGreaterThan(0);
+    expect(sealed.join("\n")).not.toContain("coluna_");
+    await box.press("ArrowUp");
+    const edit = a.page.locator(".edit-box textarea");
+    await expect(edit).toBeFocused();
+    await edit.fill("editada");
+    await edit.press("Enter");
+    await expect(box).toBeFocused();
+    await expect(got).toContainText("editada", { timeout: 15_000 });
+    await expect(got.locator(".text-file")).toHaveCount(1);
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
 const SERVER = process.env.ANNOY_TEST_SERVER_URL ?? "http://127.0.0.1:8790";
 
 /** Signs the app's Annoy account in to an Annoy-account server, the way the add-server flow does. */
