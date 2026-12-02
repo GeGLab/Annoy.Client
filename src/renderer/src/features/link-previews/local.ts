@@ -1,4 +1,4 @@
-import type { LinkPreview } from "@annoy/protocol";
+import { COVER_MIN_WIDTH, type LinkPreview } from "@annoy/protocol";
 import { localizationPreferences } from "../../../../shared/localization/index.ts";
 
 /** A link this computer read itself (DMs), with its pictures ready to show or send. */
@@ -46,6 +46,13 @@ export async function shrinkPicture(source: Blob, size: number, maxBytes = Infin
   }
 }
 
+async function widthOf(source: Blob): Promise<number> {
+  const bitmap = await createImageBitmap(source);
+  const { width } = bitmap;
+  bitmap.close();
+  return width;
+}
+
 async function read(url: string): Promise<LocalLink | null> {
   const found = await window.annoy!.linkPreview.fetch(url, previewCountry());
   if (!found) return null;
@@ -53,8 +60,9 @@ async function read(url: string): Promise<LocalLink | null> {
   // A direct image stays as it is (a GIF keeps moving); a page's cover is only a cover.
   const picture = raw && (found.preview.kind === "image" ? raw : await shrinkPicture(raw, 960));
   if (found.preview.kind === "image" && !picture) return null;
-  const icon = found.icon && (await shrinkPicture(new Blob([found.icon.bytes as BlobPart], { type: found.icon.type }), 48, 3000));
-  return { preview: found.preview, picture, icon: icon && bytesToDataUrl(new Uint8Array(await icon.arrayBuffer()), "image/webp") };
+  const icon = found.icon && (await shrinkPicture(new Blob([found.icon.bytes as BlobPart], { type: found.icon.type }), 96, 3000));
+  const small = found.preview.kind === "page" && raw && picture && (await widthOf(raw)) < COVER_MIN_WIDTH;
+  return { preview: { ...found.preview, ...(small && { small: true as const }) }, picture, icon: icon && bytesToDataUrl(new Uint8Array(await icon.arrayBuffer()), "image/webp") };
 }
 
 export function readLink(url: string): Promise<LocalLink | null> {

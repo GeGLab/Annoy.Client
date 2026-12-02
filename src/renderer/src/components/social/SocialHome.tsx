@@ -1,6 +1,7 @@
 import { FriendsDashboard, PersonalHeading } from "../../features/redesign/LiveExperience.tsx";
+import { useLocalization } from "../../lib/localization.ts";
 import { useComposerAttach } from "../../lib/composer-attach.ts";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { DmDraftPreviews, DmLinkPreviews, useSendWithoutPreviews } from "../../features/link-previews/LinkPreviews.tsx";
 import { isStickerMessage, StickerMessage } from "../../features/expression/AnnoySticker.tsx";
 import { t as translate } from "../../../../shared/localization/index.ts";
@@ -317,7 +318,9 @@ function AttachmentView({ attachment }: { attachment: DmAttachment }) {
   );
 }
 
-function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink, reactions = NO_REACTIONS }: { message: DmMessage; compact: boolean; me: string; nameOf: (id: string) => string | undefined; replyTo: DmMessage | undefined; onReply: () => void; integrationLink?: DmLink; reactions?: DmReactions }) {
+/** Memoized: typing in the composer must not draw the whole conversation again. Its props stay the same between keys. */
+const DmRow = memo(function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink, reactions = NO_REACTIONS }: { message: DmMessage; compact: boolean; me: string; nameOf: (id: string) => string | undefined; replyTo: DmMessage | undefined; onReply: (message: DmMessage) => void; integrationLink?: DmLink; reactions?: DmReactions }) {
+  useLocalization();
   const profile = useStore((s) => s.social.profiles[message.senderId]);
   const isPinned=useStore(s=>s.social.threads[message.conversationId]?.pins?.some(p=>p.message.id===message.id)??false);
   const connected=useStore(s=>s.social.status==="ready");
@@ -465,7 +468,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
             try{await setDmPinned(message,!isPinned);}catch(error){toast((error as Error).message);}
             finally{pinningRef.current=false;setPinning(false);}
           }}><Icon name={isPinned ? "pinOff" : "pin"} size={16}/></button>
-          <button className="icon-btn tiny" title={translate("social.reply")} aria-label={translate("social.reply")} onClick={onReply}>
+          <button className="icon-btn tiny" title={translate("social.reply")} aria-label={translate("social.reply")} onClick={() => onReply(message)}>
             <Icon name="reply" size={16} />
           </button>
           {own && !reply && (
@@ -497,7 +500,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
       )}
     </div>
   );
-}
+});
 
 function DmConversation({ dmId }: { dmId: string }) {
   const integrationLinks = useDmLinks(dmId);
@@ -614,9 +617,29 @@ function DmConversation({ dmId }: { dmId: string }) {
     if (el && !thread?.loadingOlder && !view.current.pinned && hasOlder) loadOlderNearTop(el);
   }, [thread?.loadingOlder, hasOlder]);
 
-  if (!conversation || !me) return <div className="empty-main" />;
   const title = nickname || displayName(other) || translate("social.unknownUser");
-  const nameOf = (id: string) => (id === me.id ? displayName(me) : id === conversation.recipientId ? title : undefined);
+  const myId = me?.id, myName = displayName(me), otherId = conversation?.recipientId;
+  const nameOf = useCallback((id: string) => (id === myId ? myName : id === otherId ? title : undefined), [myId, myName, otherId, title]);
+
+  // Kept between keys too: the draft lives in this component.
+  const { language, region, hourCycle } = useLocalization();
+  const rows = useMemo(() => visible.map((m, i) => {
+    const prev = visible[i - 1];
+    const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
+    const compact = !newDay && !!prev && !m.replyTo && prev.senderId === m.senderId && !m.integration && !prev.integration && Date.parse(m.createdAt) - Date.parse(prev.createdAt) < GROUP_WINDOW_MS;
+    return (
+      <div key={m.clientId} data-row-id={m.clientId}>
+        {newDay && (
+          <div className="day-divider" role="separator">
+            <span>{formatDay(m.createdAt)}</span>
+          </div>
+        )}
+        <DmRow message={m} compact={compact} me={myId ?? ""} nameOf={nameOf} replyTo={m.replyTo ? byId.get(m.replyTo) : undefined} integrationLink={integrationLinks[m.integration?.id ?? ""]} reactions={reactions.get(m.id)} onReply={setReplyTo} />
+      </div>
+    );
+  }), [visible, byId, reactions, integrationLinks, nameOf, myId, language, region, hourCycle]);
+
+  if (!conversation || !me) return <div className="empty-main" />;
   const stored = conversation.store.mine || conversation.store.theirs;
 
   const send = async () => {
@@ -721,21 +744,7 @@ function DmConversation({ dmId }: { dmId: string }) {
               <h2>{title}</h2>
             </div>
           )}
-          {visible.map((m, i) => {
-            const prev = visible[i - 1];
-            const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
-            const compact = !newDay && !!prev && !m.replyTo && prev.senderId === m.senderId && !m.integration && !prev.integration && Date.parse(m.createdAt) - Date.parse(prev.createdAt) < GROUP_WINDOW_MS;
-            return (
-              <div key={m.clientId} data-row-id={m.clientId}>
-                {newDay && (
-                  <div className="day-divider" role="separator">
-                    <span>{formatDay(m.createdAt)}</span>
-                  </div>
-                )}
-                <DmRow message={m} compact={compact} me={me.id} nameOf={nameOf} replyTo={m.replyTo ? byId.get(m.replyTo) : undefined} integrationLink={integrationLinks[m.integration?.id ?? ""]} reactions={reactions.get(m.id)} onReply={() => setReplyTo(m)} />
-              </div>
-            );
-          })}
+          {rows}
         </div>
       </div>
       {replyTo && <ReplyPreview author={nameOf(replyTo.senderId) ?? ""} content={replyTo.content} attachmentNames={replyTo.attachments.map(file => file.name)} nameOf={nameOf} onCancel={() => setReplyTo(null)} />}

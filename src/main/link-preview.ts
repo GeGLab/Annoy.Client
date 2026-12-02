@@ -80,7 +80,7 @@ const get: LinkFetch = async (raw, options) => {
 
 async function picture(url: string | null): Promise<LinkPicture | null> {
   if (!url) return null;
-  const res = await get(url, { accept: "image/webp,image/png,image/jpeg,image/gif", body: (type) => (/^image\/(png|jpe?g|gif|webp|avif)\b/i.test(type) ? IMAGE_MAX : 0) });
+  const res = await get(url, { accept: "image/webp,image/png,image/jpeg,image/gif", body: (type) => (/^image\/(png|jpe?g|gif|webp|avif|x-icon|vnd\.microsoft\.icon)\b/i.test(type) ? IMAGE_MAX : 0) });
   return res && res.status === 200 && res.body.length && res.body.length < IMAGE_MAX ? { type: res.type.split(";")[0]!.trim().toLowerCase(), bytes: res.body } : null;
 }
 

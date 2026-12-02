@@ -31,6 +31,9 @@ function factText(fact: LinkFact): string {
 const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 const open = (url: string) => window.open(url, "_blank", "noreferrer");
 
+/** A page without a picture, or with one too small for a cover: a tile beside the text. */
+const isSide = ({ preview, image }: LinkCard) => preview.kind === "page" && (!image || !!preview.small);
+
 function Card({ card, actions }: { card: LinkCard; actions?: ReactNode }) {
   const { preview } = card;
   const [playing, setPlaying] = useState(false);
@@ -39,6 +42,18 @@ function Card({ card, actions }: { card: LinkCard; actions?: ReactNode }) {
   const source = [preview.site || host, preview.author].filter(Boolean).join(" · ");
   const media = preview.kind === "video" || preview.kind === "audio";
   const name = preview.title || host;
+  if (isSide(card)) return (
+    <article className="link-card link-card-side" style={preview.color ? ({ "--link-color": preview.color } as CSSProperties) : undefined}>
+      <span className="link-card-tile">{card.image ? <img className="photo" src={card.image} alt="" loading="lazy" decoding="async" /> : card.icon ? <img src={card.icon} alt="" /> : <Icon name="globe" size={26} />}</span>
+      <div className="link-card-text">
+        <a className="link-card-title" href={preview.url} target="_blank" rel="noreferrer">{name}</a>
+        <span className="link-card-source"><span className="truncate">{source}</span></span>
+        {preview.description && <p className="link-card-description">{preview.description}</p>}
+        {preview.facts.length > 0 && <div className="link-card-facts">{preview.facts.map((fact) => <span key={fact.type}>{factText(fact)}</span>)}</div>}
+        {actions}
+      </div>
+    </article>
+  );
   return (
     <article className={`link-card link-card-${preview.kind}`} style={preview.color ? ({ "--link-color": preview.color } as CSSProperties) : undefined}>
       {playing && preview.youtubeId ? (
@@ -82,7 +97,7 @@ export function LinkCards({ cards, actions, onRemove, removeLabel, compact = fal
     el?.scrollTo({ left: el.clientWidth * next, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   return (
-    <div className={`link-cards${compact ? " compact" : ""}`}>
+    <div className={`link-cards${compact ? " compact" : ""}${cards.length === 1 && isSide(cards[0]!) ? " fit" : ""}`}>
       <div className="link-cards-strip" ref={strip} onScroll={(event) => { const el = event.currentTarget; if (el.clientWidth) setCurrent(Math.round(el.scrollLeft / el.clientWidth)); }}>
         {cards.map((card) => <Card key={card.preview.url} card={card} actions={actions?.(card)} />)}
       </div>

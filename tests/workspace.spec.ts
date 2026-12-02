@@ -204,6 +204,36 @@ test("message pin buttons update without a gateway echo and survive opening pinn
   }finally{await cleanup();}
 });
 
+test("typing in a long DM does not draw its messages again", async () => {
+  const { page, cleanup } = await launch();
+  try {
+    await seed(page);
+    await page.evaluate(async () => {
+      const { setState } = await import(/* @vite-ignore */ `${location.origin}/src/store.ts`);
+      setState((s: any) => {
+        const profile = (id: string, name: string) => ({ id, username: name, displayName: name, bio: null, avatar: null, banner: null, accentColor: null, dmKey: null, dmKeyVersion: null });
+        const me = profile("me", "Pessoa de teste"), other = profile("other", "Amigo de teste");
+        s.social.me = { ...me, serverVisibility: "shared" }; s.social.status = "ready"; s.social.profiles = { me, other }; s.social.relationships = [];
+        s.social.dms = [{ id: "dm-long", recipientId: "other", store: { mine: false, theirs: false }, lastMessageId: "m99", createdAt: new Date().toISOString() }];
+        s.social.threads = { "dm-long": { loaded: true, hasMoreRemote: false, pins: [], items: Array.from({ length: 100 }, (_, i) => ({ id: `m${i}`, clientId: `c${i}`, conversationId: "dm-long", senderId: i % 3 ? "other" : "me", content: `Mensagem ${i}`, attachments: [], replyTo: null, createdAt: new Date(Date.now() - (100 - i) * 600_000).toISOString(), editedAt: null })) } };
+        s.view = { kind: "home", accountId: null, dmId: "dm-long" };
+      });
+    });
+    const box = page.locator(".composer textarea");
+    await box.click();
+    await expect(page.locator(".message")).toHaveCount(100);
+    await page.waitForTimeout(500);
+    // Every drawn row formats its time.
+    await page.evaluate(() => {
+      const format = Date.prototype.toLocaleTimeString;
+      (window as any).drawn = 0;
+      Date.prototype.toLocaleTimeString = function (this: Date, ...args: any[]) { (window as any).drawn++; return (format as any).apply(this, args); };
+    });
+    await box.pressSequentially("uma mensagem longa");
+    expect(await page.evaluate(() => (window as any).drawn)).toBeLessThan(20);
+  } finally { await cleanup(); }
+});
+
 for (const context of ["community", "dm"] as const) {
   test(`${context} pins stay visible without hover in dark and light themes`, async () => {
     const {page,cleanup}=await launch();

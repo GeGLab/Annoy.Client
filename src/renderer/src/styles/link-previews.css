@@ -15,7 +15,8 @@
 .link-card-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px 12px; }
 .link-card-source { display: flex; align-items: center; gap: 6px; max-width: 100%; color: var(--text-muted); font-size: 0.78571rem; }
 .link-card-source img { border-radius: 3px; }
-.link-card-title { max-width: 100%; color: var(--text); font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.link-card-title { max-width: 100%; text-decoration: none; color: var(--text); font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.link-card-title:hover, .link-card-title:focus-visible { text-decoration: underline; }
 .link-card-description { margin: 0; color: var(--text-muted); font-size: 0.85714rem; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .link-card-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.78571rem; font-variant-numeric: tabular-nums; }
 .link-card-action { margin-top: 4px; }
@@ -27,3 +28,10 @@
 .link-cards.compact .link-card-cover, .link-cards.compact .link-card-player { aspect-ratio: auto; height: 110px; }
 .link-cards.compact .link-card-image .link-card-cover img { height: 110px; }
 .link-cards.compact .link-card-description { display: none; }
+.link-cards.fit { width: fit-content; max-width: min(432px, 100%); }
+.link-cards.fit .link-card { flex: 0 1 auto; }
+.link-card-side { display: flex; align-items: flex-start; gap: 12px; padding: 12px 44px 12px 12px; }
+.link-card-tile { flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 8px; background: var(--bg-deep); color: var(--text-muted); }
+.link-card-tile img { width: 40px; height: 40px; object-fit: scale-down; }
+.link-card-tile img.photo { width: 100%; height: 100%; object-fit: cover; }
+.link-card-text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
