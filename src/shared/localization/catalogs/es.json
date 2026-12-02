@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "Escritorio",
   "settings.displayMode.mobile": "Móvil",
   "settings.displayMode.hint": "Automático usa Escritorio en ventanas de 940 px de ancho o más y Móvil en las más pequeñas.",
-  "services.close": "Cerrar"
+  "services.close": "Cerrar",
+  "linkPreviews.title": "Vistas previas de enlaces",
+  "linkPreviews.generate": "Generar vistas previas de los enlaces que envío",
+  "linkPreviews.show": "Mostrar vistas previas en los mensajes",
+  "linkPreviews.play": "Reproducir en la sala",
+  "linkPreviews.remove": "Quitar vista previa",
+  "linkPreviews.sendWithout": "Enviar sin vista previa",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "Abierto",
+  "linkPreviews.state.closed": "Cerrado",
+  "linkPreviews.state.merged": "Fusionado",
+  "linkPreviews.state.draft": "Borrador",
+  "linkPreviews.free": "Gratis",
+  "news.links.title": "Vistas previas de enlaces",
+  "news.links.body": "Los enlaces de las conversaciones muestran una tarjeta con portada, título y descripción, hasta 3 por mensaje. Los vídeos de YouTube se reproducen en el chat. En los canales, \"Reproducir en la sala\" añade el enlace a la cola. Ajústalo en Ajustes → Apariencia."
 }

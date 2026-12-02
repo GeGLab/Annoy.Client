@@ -13,7 +13,7 @@ import { getState, setState, subscribe, type Settings } from "../../store.ts";
  * The first time an install meets the account, its own values win and go up;
  * from then on every change goes up and the other installs apply it at once.
  */
-export const SYNCED_FIELDS = ["theme", "themePreset", "accentColor", "surfaceColor", "appIcon", "glassBlur", "glassTransparency", "displayMode"] as const;
+export const SYNCED_FIELDS = ["theme", "themePreset", "accentColor", "surfaceColor", "appIcon", "glassBlur", "glassTransparency", "displayMode", "linkPreviewsSend", "linkPreviewsShow"] as const;
 export type SyncedPreferences = Pick<Settings, (typeof SYNCED_FIELDS)[number]>;
 
 const LABEL = "annoy-preferences/account/v1";
@@ -53,6 +53,8 @@ export function normalizePreferences(raw: unknown): Partial<SyncedPreferences> {
   const transparency = number(r.glassTransparency, 0, 90, 5);
   if (transparency !== undefined) out.glassTransparency = transparency;
   if (r.displayMode === "auto" || r.displayMode === "desktop" || r.displayMode === "mobile") out.displayMode = r.displayMode;
+  if (typeof r.linkPreviewsSend === "boolean") out.linkPreviewsSend = r.linkPreviewsSend;
+  if (typeof r.linkPreviewsShow === "boolean") out.linkPreviewsShow = r.linkPreviewsShow;
   return out;
 }
 

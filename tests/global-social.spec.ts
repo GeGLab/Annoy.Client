@@ -148,6 +148,80 @@ test("two Annoy accounts become friends, see each other online, talk by encrypte
   }
 });
 
+test("a DM's link cards are made by the sender, travel encrypted, and the author removes them", async () => {
+  test.skip(!process.env.ANNOY_TEST_LINKS, "reads real sites (ANNOY_TEST_LINKS=1)");
+  const stamp = Date.now().toString(36).slice(-5);
+  const alice = await account(`lia_${stamp}`), bruno = await account(`leo_${stamp}`);
+  const a = await launch("a"), b = await launch("b");
+  // Every sealed message as the cloud gets it.
+  const sealed: string[] = [];
+  a.page.on("request", (r) => { if (r.url().startsWith(CLOUD.ANNOY_CHAT_URL) && r.postData()) sealed.push(r.postData()!); });
+  try {
+    await signIn(a.page, alice);
+    await signIn(b.page, bruno);
+    await a.page.getByRole("button", { name: "Adicionar amigo" }).first().click();
+    await a.page.getByPlaceholder("nome de usuário ou ID Annoy").fill(bruno.name);
+    await a.page.getByRole("button", { name: "Enviar pedido" }).click();
+    await b.page.getByRole("button", { name: /Pendentes/ }).click();
+    await b.page.getByRole("button", { name: "Aceitar" }).click();
+    await a.page.getByRole("button", { name: "Online", exact: true }).click();
+    await a.page.locator(".friend").filter({ hasText: bruno.name }).getByRole("button", { name: "Mensagem", exact: true }).click();
+
+    const box = a.page.getByRole("textbox", { name: `Mensagem para ${bruno.name}` });
+    await box.fill("https://github.com/electron/electron https://www.youtube.com/watch?v=jNQXAC9IVRw");
+    await expect(a.page.locator(".link-cards.compact .link-card")).toHaveCount(2, { timeout: 25_000 });
+    await box.press("Enter");
+    await expect(a.page.locator(".message .link-card")).toHaveCount(2, { timeout: 25_000 });
+    await b.page.locator(".channel.dm").filter({ hasText: alice.name }).click();
+    const got = b.page.locator(".message").filter({ hasText: "electron/electron" }).last();
+    await expect(got.locator(".link-card")).toHaveCount(2, { timeout: 25_000 });
+    await expect(got.locator(".link-card-cover img")).toHaveCount(2, { timeout: 15_000 });
+    await b.page.screenshot({ path: test.info().outputPath("dm-card.png") });
+    // Made by the sender, with the covers as encrypted files; nothing readable went to the cloud.
+    const message = () => b.page.evaluate(async () => {
+      const s = (await import(/* @vite-ignore */ `${location.origin}/src/store.ts`)).getState().social;
+      return Object.values(s.threads as Record<string, { items: any[] }>).flatMap((t) => t.items).at(-1);
+    });
+    const first = await message();
+    expect(first.previews.map((p: any) => [p.kind, typeof p.picture?.blobId])).toEqual([["page", "string"], ["youtube", "string"]]);
+    expect(sealed.length).toBeGreaterThan(0);
+    expect(sealed.join("\n")).not.toContain("github");
+    // Only the author takes them off.
+    await expect(got.getByRole("button", { name: "Remover prévia" })).toHaveCount(0);
+
+    // An edit can't add files: the new link's cover goes inside the message.
+    await a.page.evaluate(async (text) => {
+      const s = (await import(/* @vite-ignore */ `${location.origin}/src/store.ts`)).getState().social;
+      const dms = await import(/* @vite-ignore */ `${location.origin}/src/social/dms.ts`);
+      await dms.editDm(Object.values(s.threads as Record<string, { items: any[] }>).flatMap((t) => t.items).at(-1), text);
+    }, "https://github.com/electron/electron https://store.steampowered.com/app/620/Portal_2/");
+    await expect(b.page.locator(".message .link-card").filter({ hasText: "Portal 2" })).toHaveCount(1, { timeout: 25_000 });
+    expect((await message()).previews.map((p: any) => (typeof p.picture === "string" ? p.picture.slice(0, 22) : typeof p.picture?.blobId))).toEqual(["string", "data:image/webp;base64"]);
+
+    const sent = a.page.locator(".message").filter({ hasText: "electron/electron" }).last();
+    await sent.hover();
+    await sent.getByRole("button", { name: "Remover prévia" }).click();
+    await expect(a.page.locator(".message .link-card")).toHaveCount(0);
+    await expect(b.page.locator(".message .link-card")).toHaveCount(0, { timeout: 15_000 });
+
+    // A message from an app that makes no cards: the reader's computer reads the link.
+    await a.page.evaluate(async () => { (await import(/* @vite-ignore */ `${location.origin}/src/store.ts`)).setState((s: any) => { s.settings.linkPreviewsSend = false; }); });
+    await box.fill("https://github.com/nodejs/node");
+    await box.press("Enter");
+    await expect(b.page.locator(".message").last()).toContainText("nodejs/node", { timeout: 15_000 });
+    await b.page.waitForTimeout(1500);
+    await expect(b.page.locator(".message").last().locator(".link-card")).toHaveCount(0);
+    await b.page.evaluate(async () => {
+      const { setState } = await import(/* @vite-ignore */ `${location.origin}/src/store.ts`);
+      setState((s: any) => { for (const t of Object.values(s.social.threads as Record<string, { items: any[] }>)) t.items = t.items.map((m, i) => (i === t.items.length - 1 ? { ...m, previewsOff: undefined, previews: undefined } : m)); });
+    });
+    await expect(b.page.locator(".message").last().locator(".link-card")).toHaveCount(1, { timeout: 25_000 });
+  } finally {
+    await a.close();
+    await b.close();
+  }
+});
+
 const SERVER = process.env.ANNOY_TEST_SERVER_URL ?? "http://127.0.0.1:8790";
 
 /** Signs the app's Annoy account in to an Annoy-account server, the way the add-server flow does. */

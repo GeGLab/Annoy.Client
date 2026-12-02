@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "Desktop",
   "settings.displayMode.mobile": "Mobile",
   "settings.displayMode.hint": "Automático usa Desktop em janelas a partir de 940 px de largura e Mobile nas menores.",
-  "services.close": "Fechar"
+  "services.close": "Fechar",
+  "linkPreviews.title": "Prévias de links",
+  "linkPreviews.generate": "Gerar prévias dos links que eu envio",
+  "linkPreviews.show": "Mostrar prévias nas mensagens",
+  "linkPreviews.play": "Tocar na sala",
+  "linkPreviews.remove": "Remover prévia",
+  "linkPreviews.sendWithout": "Enviar sem prévia",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "Aberto",
+  "linkPreviews.state.closed": "Fechado",
+  "linkPreviews.state.merged": "Mesclado",
+  "linkPreviews.state.draft": "Rascunho",
+  "linkPreviews.free": "Gratuito",
+  "news.links.title": "Prévias de links",
+  "news.links.body": "Links nas conversas mostram um cartão com capa, título e descrição, até 3 por mensagem. Vídeos do YouTube tocam no chat. Nos canais, \"Tocar na sala\" põe o link na fila. Ajuste em Configurações → Aparência."
 }

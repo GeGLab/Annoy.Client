@@ -12,7 +12,7 @@ type Slot = "theater" | "music" | "musicB";
 const isMusic = (slot: Slot) => slot !== "theater";
 const PARTITION = "persist:theater";
 /** YouTube refuses embeds that come with no referrer. */
-const REFERRER = "https://annoy.geg.dev.br/";
+export const REFERRER = "https://annoy.geg.dev.br/";
 
 interface Entry {
   view: WebContentsView;

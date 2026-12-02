@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "Desktop",
   "settings.displayMode.mobile": "Mobile",
   "settings.displayMode.hint": "Automatic uses Desktop in windows 940 px wide or more and Mobile in smaller ones.",
-  "services.close": "Close"
+  "services.close": "Close",
+  "linkPreviews.title": "Link previews",
+  "linkPreviews.generate": "Generate previews of the links I send",
+  "linkPreviews.show": "Show previews in messages",
+  "linkPreviews.play": "Play in room",
+  "linkPreviews.remove": "Remove preview",
+  "linkPreviews.sendWithout": "Send without preview",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "Open",
+  "linkPreviews.state.closed": "Closed",
+  "linkPreviews.state.merged": "Merged",
+  "linkPreviews.state.draft": "Draft",
+  "linkPreviews.free": "Free",
+  "news.links.title": "Link previews",
+  "news.links.body": "Links in conversations show a card with cover, title and description, up to 3 per message. YouTube videos play in the chat. In channels, \"Play in room\" adds the link to the queue. Adjust it in Settings → Appearance."
 }

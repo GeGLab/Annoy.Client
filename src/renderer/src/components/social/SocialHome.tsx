@@ -1,6 +1,7 @@
 import { FriendsDashboard, PersonalHeading } from "../../features/redesign/LiveExperience.tsx";
 import { useComposerAttach } from "../../lib/composer-attach.ts";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { DmDraftPreviews, DmLinkPreviews, useSendWithoutPreviews } from "../../features/link-previews/LinkPreviews.tsx";
 import { isStickerMessage, StickerMessage } from "../../features/expression/AnnoySticker.tsx";
 import { t as translate } from "../../../../shared/localization/index.ts";
 import { navigate } from "../../client.ts";
@@ -10,7 +11,7 @@ import { ActivityStack } from "../../features/activity/ActivityCard.tsx";
 import { GameInviteCard, sendGameInvite, useCurrentGame } from "../../features/game-invite.tsx";
 import { startDirectCall } from "../../features/direct-calls.ts";
 import { acceptFriend, addFriend, displayName, ensureProfiles, removeFriend, setFriendNickname } from "../../social/index.ts";
-import { deleteDm, editDm, foldDmReactions, loadDmPins, loadThread, markDmRead, openAttachment, openDmWith, reactDm, retryDm, sendDm, sendDmTyping, setStore, setDmPinned } from "../../social/dms.ts";
+import { deleteDm, editDm, foldDmReactions, loadDmPins, loadThread, markDmRead, openAttachment, openDmWith, reactDm, removeDmPreviews, retryDm, sendDm, sendDmTyping, setStore, setDmPinned } from "../../social/dms.ts";
 import { REACTION_SHORTCUTS, ReactionChips } from "../../features/expression/MessageReactions.tsx";
 import { EmojiMenu } from "../../features/expression/MediaPicker.tsx";
 import { cloudUser } from "../../social/profile.ts";
@@ -438,6 +439,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
               ))}
             </div>
           )}
+          {!editing && <DmLinkPreviews message={message} onRemove={own ? () => void removeDmPreviews(message).catch((error) => toast((error as Error).message)) : undefined} />}
           <ReactionChips reactions={reactions} me={me} nameOf={nameOf} disabled={!reactable} busy={reacting} stickers={false} onToggle={(emoji) => void react(emoji)} />
           {message.state === "sending" && <small className="muted">{translate("social.sending")}</small>}
           {message.state === "failed" && (
@@ -518,6 +520,7 @@ function DmConversation({ dmId }: { dmId: string }) {
   const ready = useStore((s) => s.social.status === "ready");
   const muted = useStore((s) => s.settings.mutedChannels.includes(`annoy:${dmId}`));
   const [text, setText] = useState("");
+  const [previewsOff, setPreviewsOff] = useSendWithoutPreviews(text);
   const [files, setFiles] = useState<File[]>([]);
   useComposerAttach(ready ? (picked) => setFiles((current) => [...current, ...picked].slice(0, 10)) : null);
   const [replyTo, setReplyTo] = useState<DmMessage | null>(null);
@@ -625,11 +628,11 @@ function DmConversation({ dmId }: { dmId: string }) {
       try { content = await fillSteamArgs(content, commands, { own: ownSteam, mention: () => steamOfAnnoy(conversation.recipientId, title, "dm") }, aliases); }
       catch (error) { return void toast((error as Error).message); }
     }
-    const picked = files, reply = replyTo?.id ?? null;
+    const picked = files, reply = replyTo?.id ?? null, withoutPreviews = previewsOff;
     setText("");
     setFiles([]);
     setReplyTo(null);
-    await sendDm(dmId, content, picked, reply);
+    await sendDm(dmId, content, picked, reply, { previewsOff: withoutPreviews });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.nativeEvent.isComposing || slash.onKeyDown(e)) return;
@@ -745,6 +748,7 @@ function DmConversation({ dmId }: { dmId: string }) {
       )}
       <div className="composer-wrap dm-composer-wrap">
       {slash.menu}
+      <DmDraftPreviews text={text} off={previewsOff} onOff={() => setPreviewsOff(true)} />
       <div className="composer">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

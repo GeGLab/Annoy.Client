@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "Desktop",
   "settings.displayMode.mobile": "Mobile",
   "settings.displayMode.hint": "Automatica usa Desktop nelle finestre larghe almeno 940 px e Mobile in quelle più piccole.",
-  "services.close": "Chiudi"
+  "services.close": "Chiudi",
+  "linkPreviews.title": "Anteprime dei link",
+  "linkPreviews.generate": "Genera anteprime dei link che invio",
+  "linkPreviews.show": "Mostra anteprime nei messaggi",
+  "linkPreviews.play": "Riproduci nella stanza",
+  "linkPreviews.remove": "Rimuovi anteprima",
+  "linkPreviews.sendWithout": "Invia senza anteprima",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "Aperto",
+  "linkPreviews.state.closed": "Chiuso",
+  "linkPreviews.state.merged": "Unito",
+  "linkPreviews.state.draft": "Bozza",
+  "linkPreviews.free": "Gratis",
+  "news.links.title": "Anteprime dei link",
+  "news.links.body": "I link nelle conversazioni mostrano una scheda con copertina, titolo e descrizione, fino a 3 per messaggio. I video di YouTube si riproducono nella chat. Nei canali, \"Riproduci nella stanza\" aggiunge il link alla coda. Si regola in Impostazioni → Aspetto."
 }

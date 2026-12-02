@@ -174,6 +174,9 @@ export interface Settings extends LocalizationPreferences {
   screenAudio: boolean;
   /** Web app on a computer: the desktop interface, the mobile one, or by the window's width. */
   displayMode: "auto" | "desktop" | "mobile";
+  /** Link cards: made for the links this person sends, and shown in the messages they read. */
+  linkPreviewsSend: boolean;
+  linkPreviewsShow: boolean;
 }
 
 export interface AppState {
@@ -290,6 +293,8 @@ const DEFAULT_SETTINGS: Settings = {
   screenFps: 30,
   screenAudio: true,
   displayMode: "auto",
+  linkPreviewsSend: true,
+  linkPreviewsShow: true,
 };
 
 function load<T>(key: string, fallback: T): T {

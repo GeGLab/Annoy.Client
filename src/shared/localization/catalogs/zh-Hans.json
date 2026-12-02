@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "桌面",
   "settings.displayMode.mobile": "移动",
   "settings.displayMode.hint": "自动：窗口宽度不小于 940 px 时使用桌面，更小时使用移动。",
-  "services.close": "关闭"
+  "services.close": "关闭",
+  "linkPreviews.title": "链接预览",
+  "linkPreviews.generate": "为我发送的链接生成预览",
+  "linkPreviews.show": "在消息中显示预览",
+  "linkPreviews.play": "在房间播放",
+  "linkPreviews.remove": "移除预览",
+  "linkPreviews.sendWithout": "不带预览发送",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "开放",
+  "linkPreviews.state.closed": "已关闭",
+  "linkPreviews.state.merged": "已合并",
+  "linkPreviews.state.draft": "草稿",
+  "linkPreviews.free": "免费",
+  "news.links.title": "链接预览",
+  "news.links.body": "会话中的链接会显示带封面、标题和说明的卡片，每条消息最多 3 张。YouTube 视频可在聊天中播放。在频道中，“在房间播放”会把链接加入队列。可在设置 → 外观中调整。"
 }

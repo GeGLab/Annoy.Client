@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "デスクトップ",
   "settings.displayMode.mobile": "モバイル",
   "settings.displayMode.hint": "自動では、幅 940 px 以上のウィンドウでデスクトップ、それより小さいウィンドウでモバイルを使います。",
-  "services.close": "閉じる"
+  "services.close": "閉じる",
+  "linkPreviews.title": "リンクのプレビュー",
+  "linkPreviews.generate": "自分が送信するリンクのプレビューを生成",
+  "linkPreviews.show": "メッセージにプレビューを表示",
+  "linkPreviews.play": "ルームで再生",
+  "linkPreviews.remove": "プレビューを削除",
+  "linkPreviews.sendWithout": "プレビューなしで送信",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "オープン",
+  "linkPreviews.state.closed": "クローズ",
+  "linkPreviews.state.merged": "マージ済み",
+  "linkPreviews.state.draft": "下書き",
+  "linkPreviews.free": "無料",
+  "news.links.title": "リンクのプレビュー",
+  "news.links.body": "会話のリンクに、画像・タイトル・説明のカードが表示されます（1メッセージ最大3件）。YouTubeの動画はチャット内で再生できます。チャンネルでは「ルームで再生」でリンクをキューに追加できます。設定 → 外観で変更できます。"
 }

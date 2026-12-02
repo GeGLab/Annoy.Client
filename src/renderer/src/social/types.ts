@@ -1,4 +1,5 @@
 import type { UserActivity } from "@annoy/protocol";
+import type { DmLinkPreview } from "./link-previews.ts";
 
 /** Public data of an Annoy account (usersannoy). */
 export interface CloudProfile {
@@ -96,6 +97,12 @@ export interface DmPayload {
   integration?: DmIntegrationMeta;
   invite?: GameInvite;
   reaction?: DmReaction;
+  /** Link cards made by the sender's app. Absent: that app could not make them. */
+  previews?: DmLinkPreview[];
+  /** Sent without cards, or the author removed them. */
+  previewsOff?: true;
+  /** False: the only change since it was sent is the removal of its cards. */
+  textEdited?: false;
 }
 
 export interface DmMessage {
@@ -115,6 +122,8 @@ export interface DmMessage {
   invite?: GameInvite;
   /** A reaction to another message: folded into that message, never drawn as a row. */
   reaction?: DmReaction;
+  previews?: DmLinkPreview[];
+  previewsOff?: true;
 }
 
 /** A game invite travels inside the encrypted message; older clients just show its text. */

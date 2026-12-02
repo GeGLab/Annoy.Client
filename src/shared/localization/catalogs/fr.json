@@ -2739,5 +2739,20 @@
   "settings.displayMode.desktop": "Ordinateur",
   "settings.displayMode.mobile": "Mobile",
   "settings.displayMode.hint": "Automatique utilise Ordinateur dans les fenêtres d'au moins 940 px de large et Mobile dans les plus petites.",
-  "services.close": "Fermer"
+  "services.close": "Fermer",
+  "linkPreviews.title": "Aperçus des liens",
+  "linkPreviews.generate": "Générer des aperçus des liens que j’envoie",
+  "linkPreviews.show": "Afficher les aperçus dans les messages",
+  "linkPreviews.play": "Lire dans le salon",
+  "linkPreviews.remove": "Supprimer l’aperçu",
+  "linkPreviews.sendWithout": "Envoyer sans aperçu",
+  "linkPreviews.pull": "PR",
+  "linkPreviews.issue": "Issue",
+  "linkPreviews.state.open": "Ouvert",
+  "linkPreviews.state.closed": "Fermé",
+  "linkPreviews.state.merged": "Fusionné",
+  "linkPreviews.state.draft": "Brouillon",
+  "linkPreviews.free": "Gratuit",
+  "news.links.title": "Aperçus des liens",
+  "news.links.body": "Les liens des conversations affichent une carte avec image, titre et description, jusqu’à 3 par message. Les vidéos YouTube se lisent dans le chat. Dans les salons, « Lire dans le salon » ajoute le lien à la file. Réglable dans Paramètres → Apparence."
 }

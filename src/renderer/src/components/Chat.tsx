@@ -9,6 +9,7 @@ import {t as translate,counted} from "../../../shared/localization/index.ts";
 import { SecureAttachment } from "./SecureAttachment.tsx";
 import { REACTION_SHORTCUTS, ReactionChips } from "../features/expression/MessageReactions.tsx";
 import { EmojiMenu, MediaPicker } from "../features/expression/MediaPicker.tsx";
+import { ChannelDraftPreviews, ChannelLinkPreviews, useSendWithoutPreviews } from "../features/link-previews/LinkPreviews.tsx";
 import { GiphyMessage } from "../features/expression/giphy.tsx";
 import { isStickerLink, isStickerMessage, StickerMessage } from "../features/expression/AnnoySticker.tsx";
 import { confirmAction } from "./ui/action-dialog.tsx";
@@ -185,6 +186,7 @@ function MessageRow({
   nameOf,
   channelOf,
   canModerate,
+  serverId,
   canPin = canModerate,
   canReact,
   highlighted=false,
@@ -197,6 +199,7 @@ function MessageRow({
   replyTo: Message | null | undefined;
   nameOf: NameOf;
   channelOf: NameOf | undefined;
+  serverId?: string | null;
   canModerate: boolean;
   canPin?: boolean;
   canReact: boolean;
@@ -317,6 +320,7 @@ function MessageRow({
           <GiphyMessage accountId={accountId} content={message.content} />
           {message.content && <StickerMessage content={message.content} />}
           {message.attachments.length > 0 && <Attachments accountId={accountId} message={message} />}
+          {!editing && <ChannelLinkPreviews accountId={accountId} serverId={serverId} message={message} canRemove={own || canModerate} />}
           <ReactionChips reactions={message.reactions ?? []} me={me} nameOf={nameOf} disabled={!reactionsEnabled || !canReact} busy={reacting} stickers={stickerReactions} onToggle={(emoji) => void react(emoji)} />
         </div>
       </div>
@@ -428,6 +432,7 @@ function Composer({
   const text = draft.text;
   const [files, setFiles] = useState<File[]>(() => readPendingFiles(accountId, channelId));
   const [sending, setSending] = useState(false);
+  const [previewsOff, setPreviewsOff] = useSendWithoutPreviews(text);
   const expiresIn = useMessageTtl(accountId, channelId);
   const requests = useRequestOwner(JSON.stringify([accountId, channelId]));
   const connected = useStore((s) => s.instances[accountId]?.status === "ready");
@@ -510,7 +515,7 @@ function Composer({
           },
         });
       }
-      await apiFor(accountId).sendMessage(channelId, content, files, replyToId, expiresIn ? new Date(Date.now() + expiresIn).toISOString() : null, signal);
+      await apiFor(accountId).sendMessage(channelId, content, files, replyToId, expiresIn ? new Date(Date.now() + expiresIn).toISOString() : null, signal, previewsOff || !getState().settings.linkPreviewsSend);
       signal.throwIfAborted();
       onDraftChange({ text: "", replyToId: null, attachmentCount: 0 });
       setFiles([]);
@@ -594,6 +599,7 @@ function Composer({
         <button className="btn btn-ghost" type="button" onClick={() => { writePendingFiles(accountId, channelId, files); onDraftChange({ attachmentCount: files.length }); }}>{translate("chat.7704baaeda1c")}</button>
       </div>}
       {draftPersistenceFailed && <p className="draft-save-warning" role="alert">{translate("chat.d217cb945f73")}</p>}
+      <ChannelDraftPreviews accountId={accountId} channelId={channelId} text={text} off={previewsOff} onOff={() => setPreviewsOff(true)} />
       {files.length > 0 && (
         <div className="pending-files">
           {files.map((f, i) => (
@@ -1017,6 +1023,7 @@ export function Chat(props: ChatProps) {
                   nameOf={nameOf}
                   channelOf={props.channelOf}
                   canModerate={props.canModerate}
+                  serverId={props.serverId}
                   canPin={pinsSupported && (props.canPin??props.canModerate)}
                   canReact={props.canSend}
                   highlighted={focus?.messageId===m.id}

@@ -184,12 +184,13 @@ export class Api {
     return this.fetch("/users/@me/avatar", { method: "POST", headers: { authorization: `Bearer ${this.token}` }, body }, signal, WRITE_TIMEOUT_MS);
   }
 
-  async sendMessage<T>(channelId: string, content: string, files: File[], replyToId: string | null, _expiresAt: string | null = null, signal?: AbortSignal): Promise<T> {
+  async sendMessage<T>(channelId: string, content: string, files: File[], replyToId: string | null, _expiresAt: string | null = null, signal?: AbortSignal, previewsOff = false): Promise<T> {
     this.requireConnection();
-    if (files.length === 0) return this.post<T>(`/channels/${channelId}/messages`, { content, replyToId }, signal);
+    if (files.length === 0) return this.post<T>(`/channels/${channelId}/messages`, { content, replyToId, ...(previewsOff && { previewsOff }) }, signal);
     const form = new FormData();
     form.append("content", content);
     if (replyToId) form.append("replyToId", replyToId);
+    if (previewsOff) form.append("previewsOff", "true");
     for (const f of files) form.append("files", f, f.name);
     return this.fetch<T>(`/channels/${channelId}/messages`, { method: "POST", headers: { authorization: `Bearer ${this.token}` }, body: form }, signal, WRITE_TIMEOUT_MS * 6);
   }
