@@ -18,7 +18,7 @@ const IMAGE_MAX = 8 * 1024 * 1024;
 const PARALLEL = 4;
 
 export interface LinkPicture { type: string; bytes: Uint8Array }
-export interface FetchedLink { preview: LinkPreview; picture: LinkPicture | null; icon: LinkPicture | null }
+export interface FetchedLink { preview: LinkPreview; picture: LinkPicture | null; icon: LinkPicture | null; frame: LinkPicture | null; background: LinkPicture | null }
 
 function once(url: URL, address: { address: string; family: number }, options: Parameters<LinkFetch>[1], signal: AbortSignal): Promise<LinkResponse & { location?: string }> {
   return new Promise((resolve, reject) => {
@@ -93,8 +93,8 @@ async function fetchLink(url: string, country: string | null): Promise<FetchedLi
   try {
     const found = await resolveLink(url, get, country);
     if (!found) return null;
-    const [image, icon] = await Promise.all([picture(found.imageUrl), picture(found.iconUrl)]);
-    return { preview: found.preview, picture: image, icon };
+    const [image, icon, frame, background] = await Promise.all([found.imageUrl, found.iconUrl, found.frameUrl ?? null, found.backgroundUrl ?? null].map(picture)) as [LinkPicture | null, LinkPicture | null, LinkPicture | null, LinkPicture | null];
+    return { preview: found.preview, picture: image, icon, frame, background };
   } catch {
     return null;
   } finally {

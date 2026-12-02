@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "Borrador",
   "linkPreviews.free": "Gratis",
   "news.links.title": "Vistas previas de enlaces",
-  "news.links.body": "Los enlaces de las conversaciones muestran una tarjeta con portada, título y descripción, hasta 3 por mensaje. Los vídeos de YouTube se reproducen en el chat. En los canales, \"Reproducir en la sala\" añade el enlace a la cola. Ajústalo en Ajustes → Apariencia."
+  "news.links.body": "Los enlaces de las conversaciones muestran una tarjeta con portada, título y descripción, hasta 3 por mensaje. Los vídeos de YouTube se reproducen en el chat. En los canales, \"Reproducir en la sala\" añade el enlace a la cola. Ajústalo en Ajustes → Apariencia.",
+  "linkPreviews.level": "Nivel {p0}",
+  "linkPreviews.since": "En Steam desde {p0}"
 }

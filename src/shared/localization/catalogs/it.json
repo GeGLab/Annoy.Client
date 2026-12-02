@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "Bozza",
   "linkPreviews.free": "Gratis",
   "news.links.title": "Anteprime dei link",
-  "news.links.body": "I link nelle conversazioni mostrano una scheda con copertina, titolo e descrizione, fino a 3 per messaggio. I video di YouTube si riproducono nella chat. Nei canali, \"Riproduci nella stanza\" aggiunge il link alla coda. Si regola in Impostazioni → Aspetto."
+  "news.links.body": "I link nelle conversazioni mostrano una scheda con copertina, titolo e descrizione, fino a 3 per messaggio. I video di YouTube si riproducono nella chat. Nei canali, \"Riproduci nella stanza\" aggiunge il link alla coda. Si regola in Impostazioni → Aspetto.",
+  "linkPreviews.level": "Livello {p0}",
+  "linkPreviews.since": "Su Steam dal {p0}"
 }

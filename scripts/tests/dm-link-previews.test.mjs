@@ -77,3 +77,19 @@ test("an edit keeps the cards it can, and an app that can't read sites leaves th
   assert.deepEqual(await makeDmPreviews("no links", { files: 0, upload: null }), []);
   assert.deepEqual(await makeDmPreviews(`${A} ${B}`, { kept, files: 0, upload: null }), kept);
 });
+
+test("a profile's frame and background go as files after every cover, and are dropped when there is no room", async () => {
+  h.can = true;
+  const picture = new Blob([new Uint8Array(1000)], { type: "image/gif" });
+  for (const url of [A, B]) h.links[url] = { preview: card(url, { profile: true, small: true }), picture, icon: null, frame: new Blob(["f"], { type: "image/webp" }), background: new Blob(["b"], { type: "image/webp" }) };
+  let n = 0;
+  const all = await makeDmPreviews(`${A} ${B}`, { files: 0, upload: async () => file(++n) });
+  assert.equal(previewFiles(all).length, 6);
+  assert.deepEqual(readDmPreviews(JSON.parse(JSON.stringify(all)), `${A} ${B}`), all);
+  // Three places left: both covers first, then one frame.
+  n = 0;
+  const tight = await makeDmPreviews(`${A} ${B}`, { files: 7, upload: async () => file(++n) });
+  assert.deepEqual(tight.map((c) => [typeof c.picture, !!c.framePicture, !!c.backgroundPicture]), [["object", true, false], ["object", false, false]]);
+  // Only a profile card may carry them.
+  assert.equal(readDmPreviews([card(A, { framePicture: file() })], A)[0].framePicture, undefined);
+});

@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "Rascunho",
   "linkPreviews.free": "Gratuito",
   "news.links.title": "Prévias de links",
-  "news.links.body": "Links nas conversas mostram um cartão com capa, título e descrição, até 3 por mensagem. Vídeos do YouTube tocam no chat. Nos canais, \"Tocar na sala\" põe o link na fila. Ajuste em Configurações → Aparência."
+  "news.links.body": "Links nas conversas mostram um cartão com capa, título e descrição, até 3 por mensagem. Vídeos do YouTube tocam no chat. Nos canais, \"Tocar na sala\" põe o link na fila. Ajuste em Configurações → Aparência.",
+  "linkPreviews.level": "Nível {p0}",
+  "linkPreviews.since": "Na Steam desde {p0}"
 }

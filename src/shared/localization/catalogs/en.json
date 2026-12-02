@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "Draft",
   "linkPreviews.free": "Free",
   "news.links.title": "Link previews",
-  "news.links.body": "Links in conversations show a card with cover, title and description, up to 3 per message. YouTube videos play in the chat. In channels, \"Play in room\" adds the link to the queue. Adjust it in Settings → Appearance."
+  "news.links.body": "Links in conversations show a card with cover, title and description, up to 3 per message. YouTube videos play in the chat. In channels, \"Play in room\" adds the link to the queue. Adjust it in Settings → Appearance.",
+  "linkPreviews.level": "Level {p0}",
+  "linkPreviews.since": "On Steam since {p0}"
 }

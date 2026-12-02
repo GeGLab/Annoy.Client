@@ -1,5 +1,5 @@
 import { LINK_PREVIEW_MAX, previewableLinks, readLinkPreview, type LinkPreview } from "@annoy/protocol";
-import { bytesToDataUrl, canReadLinks, readLink, shrinkPicture } from "../features/link-previews/local.ts";
+import { bytesToDataUrl, canReadLinks, readLink, shrinkPicture, type LocalLink } from "../features/link-previews/local.ts";
 import type { DmAttachment } from "./types.ts";
 
 /**
@@ -7,7 +7,12 @@ import type { DmAttachment } from "./types.ts";
  * reader does. The picture is an encrypted file like any attachment, or a small data URL when the
  * message has no file to spare (edits can't add files).
  */
-export interface DmLinkPreview extends LinkPreview { picture?: DmAttachment | string }
+export interface DmLinkPreview extends LinkPreview {
+  picture?: DmAttachment | string;
+  /** A profile's frame and background: only as files, so a message without room for them goes without. */
+  framePicture?: DmAttachment;
+  backgroundPicture?: DmAttachment;
+}
 
 /** The whole sealed message is limited to 96 KB: three of each fit with the longest text. */
 const INLINE_BYTES = 9000;
@@ -32,9 +37,10 @@ export function readDmPreviews(raw: unknown, content: string): DmLinkPreview[] |
   for (const value of raw.slice(0, LINK_PREVIEW_MAX)) {
     const card = readLinkPreview(value, links);
     if (!card || out.some((other) => other.url === card.url)) continue;
-    const r = value as { picture?: unknown; icon?: unknown };
+    const r = value as { picture?: unknown; icon?: unknown; framePicture?: unknown; backgroundPicture?: unknown };
+    const framePicture = card.profile ? file(r.framePicture) : null, backgroundPicture = card.profile ? file(r.backgroundPicture) : null;
     const picture = dataUrl(r.picture, INLINE_CHARS) ?? file(r.picture);
-    out.push({ ...card, icon: dataUrl(r.icon, ICON_CHARS), ...(picture && { picture }) });
+    out.push({ ...card, icon: dataUrl(r.icon, ICON_CHARS), ...(picture && { picture }), ...(framePicture && { framePicture }), ...(backgroundPicture && { backgroundPicture }) });
   }
   return out;
 }
@@ -67,8 +73,19 @@ export async function makeDmPreviews(content: string, options: { kept?: readonly
     }
     cards.push(card);
   }
+  // After every cover has its place: what is left of the message's ten files.
+  for (const card of cards) {
+    const link = found.find((value): value is LocalLink => !!value && "preview" in value && value.preview.url === card.url);
+    if (!link || !options.upload) continue;
+    for (const [key, source] of [["framePicture", link.frame], ["backgroundPicture", link.background]] as const) {
+      if (!source || free <= 0) continue;
+      free--;
+      const stored = await options.upload(new File([source], "preview", { type: source.type })).catch(() => undefined);
+      if (stored) card[key] = stored;
+    }
+  }
   return cards;
 }
 
 export const previewFiles = (previews: readonly DmLinkPreview[] | undefined): DmAttachment[] =>
-  (previews ?? []).flatMap((card) => (card.picture && typeof card.picture !== "string" ? [card.picture] : []));
+  (previews ?? []).flatMap((card) => [card.picture, card.framePicture, card.backgroundPicture].filter((picture): picture is DmAttachment => !!picture && typeof picture !== "string"));

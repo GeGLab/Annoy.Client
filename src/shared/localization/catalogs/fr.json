@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "Brouillon",
   "linkPreviews.free": "Gratuit",
   "news.links.title": "Aperçus des liens",
-  "news.links.body": "Les liens des conversations affichent une carte avec image, titre et description, jusqu’à 3 par message. Les vidéos YouTube se lisent dans le chat. Dans les salons, « Lire dans le salon » ajoute le lien à la file. Réglable dans Paramètres → Apparence."
+  "news.links.body": "Les liens des conversations affichent une carte avec image, titre et description, jusqu’à 3 par message. Les vidéos YouTube se lisent dans le chat. Dans les salons, « Lire dans le salon » ajoute le lien à la file. Réglable dans Paramètres → Apparence.",
+  "linkPreviews.level": "Niveau {p0}",
+  "linkPreviews.since": "Sur Steam depuis {p0}"
 }

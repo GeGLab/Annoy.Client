@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Icon } from "../../components/ui/icon.tsx";
 import { channelPerms } from "../../perms.ts";
 import { openAttachment } from "../../social/dms.ts";
-import type { DmLinkPreview } from "../../social/link-previews.ts";
+import { previewFiles, type DmLinkPreview } from "../../social/link-previews.ts";
 import type { DmMessage } from "../../social/types.ts";
 import { toast, useStore } from "../../store.ts";
 import { canReadLinks, previewCountry, readLink } from "./local.ts";
@@ -16,7 +16,7 @@ const ImageViewer = lazy(() => import("../../components/ImageViewer.tsx"));
 const MediaViewer = lazy(() => import("../../components/MediaViewer.tsx"));
 
 /** A card ready to draw: its pictures are addresses this app can show. */
-export interface LinkCard { preview: LinkPreview; image: string | null; icon: string | null }
+export interface LinkCard { preview: LinkPreview; image: string | null; icon: string | null; frame?: string | null; background?: string | null }
 
 function factText(fact: LinkFact): string {
   switch (fact.type) {
@@ -25,6 +25,8 @@ function factText(fact: LinkFact): string {
     case "pull": return `${translate("linkPreviews.pull")} · ${translate(`linkPreviews.state.${fact.value}`)}`;
     case "issue": return `${translate("linkPreviews.issue")} · ${translate(`linkPreviews.state.${fact.value}`)}`;
     case "price": return fact.discount ? `${fact.value} · −${fact.discount}%` : fact.value;
+    case "level": return translate("linkPreviews.level", { p0: number(fact.value) });
+    case "since": return translate("linkPreviews.since", { p0: String(fact.value) });
     case "free": return translate("linkPreviews.free");
   }
 }
@@ -32,7 +34,27 @@ const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^w
 const open = (url: string) => window.open(url, "_blank", "noreferrer");
 
 /** A page without a picture, or with one too small for a cover: a tile beside the text. */
-const isSide = ({ preview, image }: LinkCard) => preview.kind === "page" && (!image || !!preview.small);
+const isSide = ({ preview, image }: LinkCard) => preview.kind === "page" && (!image || !!preview.small || !!preview.profile);
+
+/** An animated photo stands still for who asked the system for less motion. */
+function ProfilePhoto({ src }: { src: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [still] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    if (!still) return;
+    const image = new Image();
+    image.onload = () => {
+      const el = canvas.current;
+      if (!el) return;
+      el.width = image.naturalWidth;
+      el.height = image.naturalHeight;
+      el.getContext("2d")!.drawImage(image, 0, 0);
+    };
+    image.src = src;
+    return () => { image.onload = null; };
+  }, [src, still]);
+  return still ? <canvas ref={canvas} className="photo" aria-hidden="true" /> : <img className="photo" src={src} alt="" loading="lazy" decoding="async" />;
+}
 
 function Card({ card, actions }: { card: LinkCard; actions?: ReactNode }) {
   const { preview } = card;
@@ -45,8 +67,9 @@ function Card({ card, actions }: { card: LinkCard; actions?: ReactNode }) {
   const media = preview.kind === "video" || preview.kind === "audio";
   const name = preview.title || host;
   if (isSide(card)) return (
-    <article className="link-card link-card-side" style={preview.color ? ({ "--link-color": preview.color } as CSSProperties) : undefined}>
-      <span className="link-card-tile">{card.image ? <img className="photo" src={card.image} alt="" loading="lazy" decoding="async" /> : card.icon ? <img src={card.icon} alt="" /> : <Icon name="globe" size={26} />}</span>
+    <article className={`link-card link-card-side${preview.profile ? " profile" : ""}${card.background ? " backed" : ""}`} style={preview.color ? ({ "--link-color": preview.color } as CSSProperties) : undefined}>
+      {card.background && <img className="link-card-background" src={card.background} alt="" loading="lazy" decoding="async" />}
+      <span className={`link-card-tile${card.frame ? " framed" : ""}`}>{card.image ? <><ProfilePhoto src={card.image} />{card.frame && <img className="frame" src={card.frame} alt="" />}</> : card.icon ? <img src={card.icon} alt="" /> : <Icon name="globe" size={26} />}</span>
       <div className="link-card-text">
         <a className="link-card-title" href={preview.url} target="_blank" rel="noreferrer">{name}</a>
         <span className="link-card-source"><span className="truncate">{source}</span></span>
@@ -155,6 +178,10 @@ function PlayInRoom({ accountId, serverId, url }: { accountId: string; serverId:
 
 // Channels: annoy-server reads the sites ---------------------------------------
 
+const serverCard = (api: ReturnType<typeof apiFor>, preview: LinkPreview): LinkCard => {
+  const at = (path: string | null | undefined) => (path ? api.resolve(path) : null);
+  return { preview, image: at(preview.image), icon: at(preview.icon), frame: at(preview.frame), background: at(preview.background) };
+};
 const answers = new Map<string, Promise<LinkPreview[]>>();
 const ANSWERS_MAX = 400;
 
@@ -185,7 +212,7 @@ export function ChannelLinkPreviews({ accountId, serverId, message, canRemove }:
   const remove = () => void api.del(`/channels/${message.channelId}/messages/${message.id}/previews`).catch((error) => toast((error as Error).message));
   return (
     <LinkCards
-      cards={previews.map((preview) => ({ preview, image: preview.image && api.resolve(preview.image), icon: preview.icon && api.resolve(preview.icon) }))}
+      cards={previews.map((preview) => serverCard(api, preview))}
       onRemove={canRemove ? remove : undefined}
       removeLabel={translate("linkPreviews.remove")}
       actions={({ preview }) => (serverId && preview.kind !== "page" && preview.kind !== "image" ? <PlayInRoom accountId={accountId} serverId={serverId} url={preview.url} /> : null)}
@@ -207,9 +234,13 @@ function useLocalCards(links: readonly string[]): LinkCard[] {
       if (!live) return;
       setCards(found.flatMap((link) => {
         if (!link) return [];
-        const image = link.picture && URL.createObjectURL(link.picture);
-        if (image) made.push(image);
-        return [{ preview: link.preview, image, icon: link.icon }];
+        const show = (picture: Blob | null) => {
+          if (!picture) return null;
+          const url = URL.createObjectURL(picture);
+          made.push(url);
+          return url;
+        };
+        return [{ preview: link.preview, image: show(link.picture), icon: link.icon, frame: show(link.frame), background: show(link.background) }];
       }));
     });
     return () => { live = false; for (const url of made) URL.revokeObjectURL(url); };
@@ -220,7 +251,7 @@ function useLocalCards(links: readonly string[]): LinkCard[] {
 /** Cards that came inside the message: their pictures are its encrypted files. */
 function useSentCards(previews: readonly DmLinkPreview[] | undefined): LinkCard[] {
   const [images, setImages] = useState<Record<string, string>>({});
-  const files = (previews ?? []).flatMap((card) => (card.picture && typeof card.picture !== "string" ? [card.picture] : []));
+  const files = previewFiles(previews);
   const key = files.map((file) => file.blobId).join("\n");
   useEffect(() => {
     let live = true;
@@ -233,7 +264,7 @@ function useSentCards(previews: readonly DmLinkPreview[] | undefined): LinkCard[
     }).catch(() => undefined);
     return () => { live = false; for (const url of made) URL.revokeObjectURL(url); };
   }, [key]);
-  return (previews ?? []).map((preview) => ({ preview, image: typeof preview.picture === "string" ? preview.picture : preview.picture ? images[preview.picture.blobId] ?? null : null, icon: preview.icon }));
+  return (previews ?? []).map((preview) => ({ preview, image: typeof preview.picture === "string" ? preview.picture : preview.picture ? images[preview.picture.blobId] ?? null : null, icon: preview.icon, frame: preview.framePicture && images[preview.framePicture.blobId], background: preview.backgroundPicture && images[preview.backgroundPicture.blobId] }));
 }
 
 export function DmLinkPreviews({ message, onRemove }: { message: DmMessage; onRemove?: () => void }) {
@@ -283,7 +314,7 @@ export function ChannelDraftPreviews({ accountId, channelId, text, off, onOff }:
   }, [key, accountId, channelId]);
   const api = apiFor(accountId);
   // All at once: cards that arrive out of order would move the carousel.
-  const cards = links.some((url) => !(url in found)) ? [] : links.flatMap((url) => { const preview = found[url]; return preview ? [{ preview, image: preview.image && api.resolve(preview.image), icon: preview.icon && api.resolve(preview.icon) }] : []; });
+  const cards = links.some((url) => !(url in found)) ? [] : links.flatMap((url) => { const preview = found[url]; return preview ? [serverCard(api, preview)] : []; });
   return <LinkCards compact cards={cards} onRemove={onOff} removeLabel={translate("linkPreviews.sendWithout")} />;
 }
 

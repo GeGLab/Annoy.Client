@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "草稿",
   "linkPreviews.free": "免费",
   "news.links.title": "链接预览",
-  "news.links.body": "会话中的链接会显示带封面、标题和说明的卡片，每条消息最多 3 张。YouTube 视频可在聊天中播放。在频道中，“在房间播放”会把链接加入队列。可在设置 → 外观中调整。"
+  "news.links.body": "会话中的链接会显示带封面、标题和说明的卡片，每条消息最多 3 张。YouTube 视频可在聊天中播放。在频道中，“在房间播放”会把链接加入队列。可在设置 → 外观中调整。",
+  "linkPreviews.level": "等级 {p0}",
+  "linkPreviews.since": "{p0} 年加入 Steam"
 }

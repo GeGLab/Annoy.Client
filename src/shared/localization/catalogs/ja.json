@@ -2754,5 +2754,7 @@
   "linkPreviews.state.draft": "下書き",
   "linkPreviews.free": "無料",
   "news.links.title": "リンクのプレビュー",
-  "news.links.body": "会話のリンクに、画像・タイトル・説明のカードが表示されます（1メッセージ最大3件）。YouTubeの動画はチャット内で再生できます。チャンネルでは「ルームで再生」でリンクをキューに追加できます。設定 → 外観で変更できます。"
+  "news.links.body": "会話のリンクに、画像・タイトル・説明のカードが表示されます（1メッセージ最大3件）。YouTubeの動画はチャット内で再生できます。チャンネルでは「ルームで再生」でリンクをキューに追加できます。設定 → 外観で変更できます。",
+  "linkPreviews.level": "レベル {p0}",
+  "linkPreviews.since": "Steam 利用開始：{p0}年"
 }
