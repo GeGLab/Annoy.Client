@@ -38,6 +38,8 @@ function Card({ card, actions }: { card: LinkCard; actions?: ReactNode }) {
   const { preview } = card;
   const [playing, setPlaying] = useState(false);
   const [viewer, setViewer] = useState(false);
+  /** The cover takes the picture's own shape, so a wide one is not cut at the sides. */
+  const [shape, setShape] = useState<number | null>(null);
   const host = hostOf(preview.url);
   const source = [preview.site || host, preview.author].filter(Boolean).join(" · ");
   const media = preview.kind === "video" || preview.kind === "audio";
@@ -69,8 +71,8 @@ function Card({ card, actions }: { card: LinkCard; actions?: ReactNode }) {
           <img src={card.image} alt={name} loading="lazy" decoding="async" draggable={false} />
         </button>
       ) : card.image ? (
-        <button type="button" className="link-card-cover" tabIndex={-1} aria-hidden="true" onClick={() => open(preview.url)}>
-          <img src={card.image} alt="" loading="lazy" decoding="async" draggable={false} />
+        <button type="button" className="link-card-cover" tabIndex={-1} aria-hidden="true" style={shape ? { aspectRatio: shape } : undefined} onClick={() => open(preview.url)}>
+          <img src={card.image} alt="" loading="lazy" decoding="async" draggable={false} onLoad={({ currentTarget: img }) => setShape(Math.min(2.4, Math.max(1.6, img.naturalWidth / img.naturalHeight)))} />
         </button>
       ) : null}
       <div className="link-card-body">

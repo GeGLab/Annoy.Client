@@ -30,7 +30,9 @@
 .link-cards.compact .link-card-description { display: none; }
 .link-cards.fit { width: fit-content; max-width: min(432px, 100%); }
 .link-cards.fit .link-card { flex: 0 1 auto; }
-.link-card-side { display: flex; align-items: flex-start; gap: 12px; padding: 12px 44px 12px 12px; }
+.link-card-side { display: flex; align-items: flex-start; gap: 12px; padding: 12px; }
+/* Above the text field the X is always there, over the title. */
+.link-cards.compact .link-card-side { padding-right: 44px; }
 .link-card-tile { flex: none; display: grid; place-items: center; width: 56px; height: 56px; overflow: hidden; border-radius: 8px; background: var(--bg-deep); color: var(--text-muted); }
 .link-card-tile img { width: 40px; height: 40px; object-fit: scale-down; }
 .link-card-tile img.photo { width: 100%; height: 100%; object-fit: cover; }
