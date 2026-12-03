@@ -2906,5 +2906,7 @@
   "reports.remove": "Delete",
   "reports.removeConfirm": "Delete {p0}? This cannot be undone.",
   "news.reports.title": "Report files and torrents",
-  "news.reports.body": "In file and torrent rooms, the Report button tells the moderators. With 5 reports, the item is hidden until the review."
+  "news.reports.body": "In file and torrent rooms, the Report button tells the moderators. With 5 reports, the item is hidden until the review.",
+  "news.torrentFile.title": ".torrent files on iPhone",
+  "news.torrentFile.body": "In the web app, \"Download .torrent\" opens the iPhone share sheet to save the file."
 }

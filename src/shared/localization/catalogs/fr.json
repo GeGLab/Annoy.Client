@@ -2906,5 +2906,7 @@
   "reports.remove": "Supprimer",
   "reports.removeConfirm": "Supprimer {p0} ? Cette action est irréversible.",
   "news.reports.title": "Signalez des fichiers et des torrents",
-  "news.reports.body": "Dans les salons de fichiers et de torrents, le bouton Signaler prévient les modérateurs. Avec 5 signalements, l'élément est masqué jusqu'à l'examen."
+  "news.reports.body": "Dans les salons de fichiers et de torrents, le bouton Signaler prévient les modérateurs. Avec 5 signalements, l'élément est masqué jusqu'à l'examen.",
+  "news.torrentFile.title": "Fichiers .torrent sur iPhone",
+  "news.torrentFile.body": "Dans l'app web, \"Télécharger le .torrent\" ouvre le partage de l'iPhone pour enregistrer le fichier."
 }

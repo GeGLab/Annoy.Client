@@ -2906,5 +2906,7 @@
   "reports.remove": "削除",
   "reports.removeConfirm": "{p0} を削除しますか？元に戻せません。",
   "news.reports.title": "ファイルとトレントを報告",
-  "news.reports.body": "ファイルとトレントのルームで「報告」ボタンを押すとモデレーターに知らせます。報告が 5 件になると、確認されるまで非表示になります。"
+  "news.reports.body": "ファイルとトレントのルームで「報告」ボタンを押すとモデレーターに知らせます。報告が 5 件になると、確認されるまで非表示になります。",
+  "news.torrentFile.title": "iPhone での .torrent ファイル",
+  "news.torrentFile.body": "Web アプリでは「.torrent をダウンロード」で iPhone の共有シートが開き、ファイルを保存できます。"
 }

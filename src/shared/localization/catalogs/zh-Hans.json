@@ -2906,5 +2906,7 @@
   "reports.remove": "删除",
   "reports.removeConfirm": "删除 {p0}？此操作无法撤销。",
   "news.reports.title": "举报文件和种子",
-  "news.reports.body": "在文件和种子房间中，“举报”按钮会通知管理员。收到 5 次举报后，该项目会隐藏，直到审核。"
+  "news.reports.body": "在文件和种子房间中，“举报”按钮会通知管理员。收到 5 次举报后，该项目会隐藏，直到审核。",
+  "news.torrentFile.title": "iPhone 上的 .torrent 文件",
+  "news.torrentFile.body": "在网页版应用中，“下载 .torrent”会打开 iPhone 的共享菜单来保存文件。"
 }
