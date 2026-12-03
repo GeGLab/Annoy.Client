@@ -2873,5 +2873,7 @@
   "torrents.error.engine": "The download failed.",
   "torrents.folder": "Torrent folder",
   "torrents.changeFolder": "Change",
-  "torrents.warnSetting": "Warn before downloading a torrent"
+  "torrents.warnSetting": "Warn before downloading a torrent",
+  "channels.moveUp": "Move up",
+  "channels.moveDown": "Move down"
 }

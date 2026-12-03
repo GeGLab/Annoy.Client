@@ -2873,5 +2873,7 @@
   "torrents.error.engine": "Il download non è riuscito.",
   "torrents.folder": "Cartella dei torrent",
   "torrents.changeFolder": "Cambia",
-  "torrents.warnSetting": "Avvisa prima di scaricare un torrent"
+  "torrents.warnSetting": "Avvisa prima di scaricare un torrent",
+  "channels.moveUp": "Sposta su",
+  "channels.moveDown": "Sposta giù"
 }

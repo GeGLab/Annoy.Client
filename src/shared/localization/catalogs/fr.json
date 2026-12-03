@@ -2873,5 +2873,7 @@
   "torrents.error.engine": "Le téléchargement a échoué.",
   "torrents.folder": "Dossier des torrents",
   "torrents.changeFolder": "Changer",
-  "torrents.warnSetting": "Avertir avant de télécharger un torrent"
+  "torrents.warnSetting": "Avertir avant de télécharger un torrent",
+  "channels.moveUp": "Déplacer vers le haut",
+  "channels.moveDown": "Déplacer vers le bas"
 }

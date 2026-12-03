@@ -2873,5 +2873,7 @@
   "torrents.error.engine": "下载失败。",
   "torrents.folder": "种子文件夹",
   "torrents.changeFolder": "更改",
-  "torrents.warnSetting": "下载种子前提醒"
+  "torrents.warnSetting": "下载种子前提醒",
+  "channels.moveUp": "上移",
+  "channels.moveDown": "下移"
 }

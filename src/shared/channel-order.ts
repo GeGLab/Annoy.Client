@@ -1,4 +1,4 @@
-import type { Channel, ChannelType } from "@annoy/protocol";
+import { categoryAccepts, type Channel, type ChannelType } from "@annoy/protocol";
 
 /** Same rule as annoy-server: text-like rooms are named lowercase, with dashes and no spaces. */
 const SLUG_TYPES = new Set<ChannelType>(["text", "files", "code", "torrent"]);
@@ -51,4 +51,26 @@ export function dropFor(dragged: Pick<Channel, "type">, target: Pick<Channel, "i
   if (edge === "before") return { parentId: targetPlace, beforeId: target.id };
   const index = siblings.findIndex((s) => s.id === target.id);
   return { parentId: targetPlace, beforeId: siblings[index + 1]?.id ?? null };
+}
+
+/**
+ * One step up or down, for lists moved without dragging (the mobile web app). A room at the edge of
+ * its category goes into the next one that takes its type. Null: there is nowhere to go.
+ */
+export function stepDrop(channels: readonly Channel[], channel: Channel, direction: "up" | "down"): ChannelDrop | null {
+  const sorted = [...channels].sort((a, b) => a.position - b.position);
+  const categories = sorted.filter((c) => c.type === "category");
+  const placeOf = (c: Channel) => (c.parentId && categories.some((k) => k.id === c.parentId) ? c.parentId : null);
+  const rooms = (place: string | null) => sorted.filter((c) => c.type !== "category" && placeOf(c) === place);
+  const place = channel.type === "category" ? null : placeOf(channel);
+  const siblings = channel.type === "category" ? categories : rooms(place);
+  const index = siblings.findIndex((c) => c.id === channel.id);
+  if (direction === "up" && index > 0) return { parentId: place, beforeId: siblings[index - 1]!.id };
+  if (direction === "down" && index < siblings.length - 1) return { parentId: place, beforeId: siblings[index + 2]?.id ?? null };
+  if (channel.type === "category") return null;
+  const places = [null, ...categories.filter((k) => categoryAccepts(k.categoryKind, channel.type)).map((k) => k.id)];
+  const at = places.indexOf(place) + (direction === "up" ? -1 : 1);
+  if (at < 0 || at >= places.length) return null;
+  const target = places[at]!;
+  return { parentId: target, beforeId: direction === "down" ? (rooms(target)[0]?.id ?? null) : null };
 }

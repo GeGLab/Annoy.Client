@@ -2873,5 +2873,7 @@
   "torrents.error.engine": "O download falhou.",
   "torrents.folder": "Pasta dos torrents",
   "torrents.changeFolder": "Trocar",
-  "torrents.warnSetting": "Avisar antes de baixar torrent"
+  "torrents.warnSetting": "Avisar antes de baixar torrent",
+  "channels.moveUp": "Mover para cima",
+  "channels.moveDown": "Mover para baixo"
 }
