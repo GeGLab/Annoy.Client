@@ -28,6 +28,7 @@ import { getState, setState, toast, useStore } from "../store.ts";
 import { Chat } from "./Chat.tsx";
 import { VoiceStage } from "./VoiceStage.tsx";
 import { FilesView } from "../features/channels/FilesView.tsx";
+import { TorrentsView } from "../features/channels/TorrentsView.tsx";
 import { CodeView } from "../features/channels/CodeView.tsx";
 import { SongChannelRow, SongView, TheaterView } from "../features/channels/PlaybackRooms.tsx";
 import { act, Avatar, Icon, openModal, type IconName } from "./ui.tsx";
@@ -111,7 +112,7 @@ function VoiceUsers({
   );
 }
 
-const CHANNEL_ICONS: Partial<Record<Channel["type"], IconName>> = { text: "hash", files: "folder", code: "code", theater: "theater", song: "song" };
+const CHANNEL_ICONS: Partial<Record<Channel["type"], IconName>> = { text: "hash", files: "folder", code: "code", theater: "theater", song: "song", torrent: "magnet" };
 
 function ChannelRow({
   accountId,
@@ -721,6 +722,8 @@ export function ServerView({ accountId, serverId, channelId }: { accountId: stri
         <FilesView key={JSON.stringify([accountId, opened.id])} accountId={accountId} state={state} channel={opened} perms={perms} />
       ) : opened?.type === "code" ? (
         <CodeView key={JSON.stringify([accountId, opened.id])} accountId={accountId} state={state} channel={opened} perms={perms} />
+      ) : opened?.type === "torrent" ? (
+        <TorrentsView key={JSON.stringify([accountId, opened.id])} accountId={accountId} state={state} channel={opened} perms={perms} />
       ) : opened?.type === "theater" ? (
         <TheaterView key={JSON.stringify([accountId, opened.id])} accountId={accountId} state={state} channel={opened} perms={perms} />
       ) : opened?.type === "song" ? (
