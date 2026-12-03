@@ -227,6 +227,8 @@ export class Api {
   }
 
   async saveTorrent(path: string, filename: string): Promise<void> {
+    // The web app saves files through its bridge (the iPhone share sheet): iOS ignores a blob link's download.
+    if (window.annoy?.web) { await window.annoy.downloadPrivate(this.baseUrl, this.token, `/api${path}/file`, filename); return; }
     const url = URL.createObjectURL(await this.torrentFile(path));
     const link = Object.assign(document.createElement("a"), { href: url, download: filename });
     link.click();
