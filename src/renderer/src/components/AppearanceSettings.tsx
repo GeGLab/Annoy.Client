@@ -8,6 +8,7 @@ import { validColor } from "../lib/appearance.ts";
 import { APP_ICONS } from "../../../shared/app-icon.ts";
 import { brandImage } from "./Brand.tsx";
 import { Icon } from "./ui.tsx";
+import { Switch } from "./ui/switch.tsx";
 import { GlassControls } from "./GlassControls.tsx";
 
 const lightQuery = () => matchMedia("(prefers-color-scheme: light)");
@@ -96,6 +97,11 @@ export function AppearanceSettings({ settings, update }: { settings: Settings; u
         <strong>{translate("glass.title")}</strong>
         <p className="muted small">{translate("glass.hint")}</p>
         <GlassControls blur={settings.glassBlur} transparency={settings.glassTransparency} onChange={update} />
+      </section>
+      <section className="glass-settings" aria-label={translate("linkPreviews.title")}>
+        <strong>{translate("linkPreviews.title")}</strong>
+        <label className="switch-setting"><span><strong>{translate("linkPreviews.generate")}</strong></span><Switch checked={settings.linkPreviewsSend} onCheckedChange={(linkPreviewsSend) => update({ linkPreviewsSend })} /></label>
+        <label className="switch-setting"><span><strong>{translate("linkPreviews.show")}</strong></span><Switch checked={settings.linkPreviewsShow} onCheckedChange={(linkPreviewsShow) => update({ linkPreviewsShow })} /></label>
       </section>
       {window.annoy?.web?.computer && (
         <div className="app-icon-field display-mode-field">

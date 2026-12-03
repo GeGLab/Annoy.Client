@@ -9,6 +9,7 @@ import {t as translate,counted} from "../../../shared/localization/index.ts";
 import { SecureAttachment } from "./SecureAttachment.tsx";
 import { REACTION_SHORTCUTS, ReactionChips } from "../features/expression/MessageReactions.tsx";
 import { EmojiMenu, MediaPicker } from "../features/expression/MediaPicker.tsx";
+import { ChannelDraftPreviews, ChannelLinkPreviews, useSendWithoutPreviews } from "../features/link-previews/LinkPreviews.tsx";
 import { GiphyMessage } from "../features/expression/giphy.tsx";
 import { isStickerLink, isStickerMessage, StickerMessage } from "../features/expression/AnnoySticker.tsx";
 import { confirmAction } from "./ui/action-dialog.tsx";
@@ -33,7 +34,7 @@ import {
 import { annoyIdOf, apiFor, jumpToMessage, loadMessages, loadPinnedMessages, markChannelRead, returnToLatest, sendTyping, setMessagePinned } from "../client.ts";
 import { fillSteamArgs } from "../../../shared/integration-commands.ts";
 import { ownSteam, ownSteamOrFail, steamOfAnnoy } from "../features/integrations/steam-args.ts";
-import { formatClock, formatDay, formatSize, formatTime, renderContent, type NameOf } from "../format.tsx";
+import { formatClock, formatDay, formatSize, formatTime, previewText, renderContent, type NameOf } from "../format.tsx";
 import { toast, getState, setState, useStore } from "../store.ts";
 import { act, Avatar, Icon, type IconName } from "./ui.tsx";
 import { ChatSkeleton } from "./ui/skeleton.tsx";
@@ -42,6 +43,11 @@ import { Button } from "./ui/button.tsx";
 import { Textarea } from "./ui/textarea.tsx";
 import { notificationKey } from "../lib/notification-preferences.ts";
 import { UserProfile } from "./UserProfile.tsx";
+import { EditBox, focusComposer } from "../features/messages/EditBox.tsx";
+import { useCodeFiles } from "../features/messages/use-code-files.ts";
+import { useFieldHeight } from "../features/messages/use-field-height.tsx";
+import { useFormatting } from "../features/messages/use-formatting.tsx";
+import { isShortcut, shortcutOf } from "../features/shortcuts/model.ts";
 import { ReplyPreview } from "./ReplyPreview.tsx";
 import { PendingFile } from "./PendingFile.tsx";
 import { TypingIndicator } from "./TypingIndicator.tsx";
@@ -185,9 +191,12 @@ function MessageRow({
   nameOf,
   channelOf,
   canModerate,
+  serverId,
   canPin = canModerate,
   canReact,
   highlighted=false,
+  editNow,
+  onEditStarted,
   onReply,
 }: {
   accountId: string;
@@ -197,10 +206,13 @@ function MessageRow({
   replyTo: Message | null | undefined;
   nameOf: NameOf;
   channelOf: NameOf | undefined;
+  serverId?: string | null;
   canModerate: boolean;
   canPin?: boolean;
   canReact: boolean;
   highlighted?: boolean;
+  editNow: boolean;
+  onEditStarted: () => void;
   onReply: (m: Message) => void;
 }) {
   // Names come from usersannoy: redraw when a profile arrives.
@@ -238,13 +250,21 @@ function MessageRow({
   const mentioned = message.mentionsEveryone || message.mentionIds.includes(me);
   const name = nameOf(message.author.id) ?? personOf(message.author).displayName;
 
+  const stopEditing = () => { setEditing(false); focusComposer(); };
+  // Asked for from the composer ("edit my last message").
+  useEffect(() => {
+    if (!editNow) return;
+    setDraft(message.content);
+    setEditing(true);
+    onEditStarted();
+  }, [editNow]);
   const save = async () => {
     const content = draft.trim();
     if (content && content !== message.content) {
       const ok = await act(apiFor(accountId).patch(`/channels/${message.channelId}/messages/${message.id}`, { content }));
       if (!ok) return;
     }
-    setEditing(false);
+    stopEditing();
   };
 
   const remove = async () => {
@@ -260,7 +280,7 @@ function MessageRow({
           {replyTo ? (
             <>
               <strong>{nameOf(replyTo.author.id) ?? personOf(replyTo.author).displayName}</strong>
-              <span className="truncate">{replyTo.content || translate("common.be9ae4ef7a22")}</span>
+              <span className="truncate">{previewText(replyTo.content, nameOf, channelOf) || translate("common.be9ae4ef7a22")}</span>
             </>
           ) : (
             <span className="muted">{translate("chat.aee2220f75f2")}</span>
@@ -291,21 +311,9 @@ function MessageRow({
             </div>
           )}
           {editing ? (
-            <div className="edit-box">
-              <Textarea
-                autoFocus
-                value={draft}
-                maxLength={LIMITS.messageMax}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void save();
-                  } else if (e.key === "Escape") setEditing(false);
-                }}
-              />
+            <EditBox value={draft} onChange={setDraft} onSave={() => void save()} onCancel={stopEditing}>
               <span className="muted small">{translate("chat.057d64271e1c")}</span>
-            </div>
+            </EditBox>
           ) : (
             message.content && !isStickerMessage(message.content) && (
               <div className="message-content">
@@ -317,6 +325,7 @@ function MessageRow({
           <GiphyMessage accountId={accountId} content={message.content} />
           {message.content && <StickerMessage content={message.content} />}
           {message.attachments.length > 0 && <Attachments accountId={accountId} message={message} />}
+          {!editing && <ChannelLinkPreviews accountId={accountId} serverId={serverId} message={message} canRemove={own || canModerate} />}
           <ReactionChips reactions={message.reactions ?? []} me={me} nameOf={nameOf} disabled={!reactionsEnabled || !canReact} busy={reacting} stickers={stickerReactions} onToggle={(emoji) => void react(emoji)} />
         </div>
       </div>
@@ -400,6 +409,7 @@ function Composer({
   onDiscard,
   onClearReply,
   onRetryReply,
+  onEditLast,
   draftPersistenceFailed,
   nameOf,
   channelOf,
@@ -421,6 +431,7 @@ function Composer({
   onDiscard: () => void;
   onClearReply: () => void;
   onRetryReply: () => void;
+  onEditLast: () => void;
   draftPersistenceFailed: boolean;
   nameOf: NameOf;
   channelOf?: NameOf;
@@ -428,6 +439,7 @@ function Composer({
   const text = draft.text;
   const [files, setFiles] = useState<File[]>(() => readPendingFiles(accountId, channelId));
   const [sending, setSending] = useState(false);
+  const [previewsOff, setPreviewsOff] = useSendWithoutPreviews(text);
   const expiresIn = useMessageTtl(accountId, channelId);
   const requests = useRequestOwner(JSON.stringify([accountId, channelId]));
   const connected = useStore((s) => s.instances[accountId]?.status === "ready");
@@ -436,6 +448,8 @@ function Composer({
   const [sel, setSel] = useState(0);
   const input = useRef<HTMLTextAreaElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const format = useFormatting(input);
+  const shortcuts = useStore((s) => s.settings.shortcuts);
   const commands = useServerCommandChoices(accountId, serverId, channelId, canSend && text.startsWith("/"));
   const slash = useCommandSuggestions(text, commands.choices, (value) => onDraftChange({ text: value }), input, commands.loading);
 
@@ -443,12 +457,7 @@ function Composer({
     if (replyTo) input.current?.focus();
   }, [replyTo]);
 
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
-  }, [text]);
+  const edge = useFieldHeight(input, text);
 
   const suggestions = useMemo(() => {
     if (query === null) return [];
@@ -486,11 +495,20 @@ function Composer({
     writePendingFiles(accountId, channelId, next);
     onDraftChange({ attachmentCount: next.length });
   };
+  const replaceFiles = (next: File[]) => {
+    setFiles(next);
+    writePendingFiles(accountId, channelId, next);
+    onDraftChange({ attachmentCount: next.length });
+  };
+  const code = useCodeFiles({ text, setText: (value) => onDraftChange({ text: value }), enabled: canAttach && connected && !sending, room: LIMITS.attachmentsPerMessage - files.length, addFiles });
   dropRef.current = addFiles;
   useComposerAttach(canAttach && connected ? addFiles : null);
 
   const send = async () => {
-    if (!connected) return;
+    if (!connected || sending) return;
+    // A long block still in the text becomes a file first: its name and format are chosen before sending.
+    const rest = code.take(text, null);
+    if (rest !== text) return onDraftChange({ text: rest });
     // Longest names first so "@Ana Maria" wins over "@Ana".
     let content = text;
     for (const m of [...picked].sort((a, b) => b.name.length - a.name.length)) content = content.split(`@${m.name}`).join(`<@${m.id}>`);
@@ -510,7 +528,7 @@ function Composer({
           },
         });
       }
-      await apiFor(accountId).sendMessage(channelId, content, files, replyToId, expiresIn ? new Date(Date.now() + expiresIn).toISOString() : null, signal);
+      await apiFor(accountId).sendMessage(channelId, content, files, replyToId, expiresIn ? new Date(Date.now() + expiresIn).toISOString() : null, signal, previewsOff || !getState().settings.linkPreviewsSend);
       signal.throwIfAborted();
       onDraftChange({ text: "", replyToId: null, attachmentCount: 0 });
       setFiles([]);
@@ -553,6 +571,11 @@ function Composer({
       }
       if (e.key === "Escape") return setQuery(null);
     }
+    if (format.onKeyDown(e)) return;
+    if (isShortcut(e.nativeEvent, shortcuts, "editLast") && (!text || shortcutOf(shortcuts, "editLast") !== "ArrowUp")) {
+      e.preventDefault();
+      return onEditLast();
+    }
     if (e.key === "Escape" && replyToId) return onClearReply();
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -560,11 +583,11 @@ function Composer({
     }
   };
 
-  const onPaste = (e: ClipboardEvent) => {
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
     if (e.clipboardData.files.length > 0) {
       e.preventDefault();
       addFiles(e.clipboardData.files);
-    }
+    } else if (code.onPaste(e)) updateQuery("", 0);
   };
 
   if (!canSend) return <div className="composer composer-locked">{translate("chat.0a2a9f69102b")}</div>;
@@ -594,19 +617,20 @@ function Composer({
         <button className="btn btn-ghost" type="button" onClick={() => { writePendingFiles(accountId, channelId, files); onDraftChange({ attachmentCount: files.length }); }}>{translate("chat.7704baaeda1c")}</button>
       </div>}
       {draftPersistenceFailed && <p className="draft-save-warning" role="alert">{translate("chat.d217cb945f73")}</p>}
+      <ChannelDraftPreviews accountId={accountId} channelId={channelId} text={text} off={previewsOff} onOff={() => setPreviewsOff(true)} />
       {files.length > 0 && (
         <div className="pending-files">
           {files.map((f, i) => (
-            <PendingFile key={`${f.name}-${f.lastModified}-${i}`} file={f} disabled={sending} onRemove={() => {
-              const next = files.filter((_, j) => j !== i);
-              setFiles(next);
-              writePendingFiles(accountId, channelId, next);
-              onDraftChange({ attachmentCount: next.length });
-            }} />
+            <PendingFile key={`${f.name}-${f.lastModified}-${i}`} file={f} disabled={sending}
+              onRemove={() => replaceFiles(files.filter((_, j) => j !== i))}
+              onReplace={(next) => replaceFiles(files.map((old, j) => (j === i ? next : old)))}
+              onText={() => { if (code.backToText(f)) replaceFiles(files.filter((_, j) => j !== i)); }} />
           ))}
         </div>
       )}
       <div className="composer">
+        {edge}
+        {format.bar}
         {canAttach && (
           <>
             <button className="icon-btn" disabled={!connected} title={translate("chat.0176661d7e81")} onClick={() => fileInput.current?.click()}>
@@ -634,13 +658,14 @@ function Composer({
           placeholder={connected ? placeholder : translate("common.e781a208e7bb")}
           disabled={!connected}
           onChange={(e) => {
-            onDraftChange({ text: e.target.value });
+            onDraftChange({ text: code.take(e.target.value, e.target.selectionStart) });
             updateQuery(e.target.value, e.target.selectionStart);
             if (e.target.value) sendTyping(accountId, channelId);
           }}
           onKeyDown={onKeyDown}
           onPaste={onPaste}
-          onBlur={() => { slash.inputProps.onBlur(); setQuery(null); }}
+          onSelect={(e) => { format.onSelect(e); code.onSelect(e); }}
+          onBlur={() => { slash.inputProps.onBlur(); format.onBlur(); setQuery(null); }}
         />
         <MediaPicker accountId={accountId} canAttach={canAttach} disabled={sending || !connected} onEmoji={insertExpression} onFile={(file) => addFiles([file])} onLink={(link) => insertExpression(`${text.trim() ? " " : ""}${link}`)} onSticker={(url) => void sendSticker(url)} />
         <Button
@@ -933,6 +958,23 @@ export function Chat(props: ChatProps) {
 
   const byId = useMemo(() => new Map(items.map((m) => [m.id, m])), [items]);
 
+  // "Edit my last message": the newest of mine that is loaded, brought into view and opened.
+  const [editLast, setEditLast] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editLast || !entry || entry.loading || entry.hasMoreAfter) return;
+    setEditLast(false);
+    const last = items.findLast((m) => m.author.id === me && !m.integration && !!m.content && !isStickerMessage(m.content));
+    if (!last) return;
+    const el = scroller.current, row = el?.querySelector<HTMLElement>(`.virtual-message[data-row-id="${CSS.escape(last.id)}"]`);
+    const box = el?.getBoundingClientRect(), place = row?.getBoundingClientRect();
+    if (!box || !place || place.top < box.top || place.bottom > box.bottom + 1) {
+      view.current.pinned = false;
+      view.current.anchor = { id: last.id, offset: null };
+    }
+    setEditId(last.id);
+  }, [editLast, entry, items, me]);
+
   const dropTarget = useRef<((files: FileList) => void) | null>(null);
   const onDrop = (e: DragEvent) => {
     e.preventDefault();
@@ -963,7 +1005,7 @@ export function Chat(props: ChatProps) {
       </header>
       {pinsOpen && <div className="pins-panel" role="region" aria-label={translate("chat.dd5705122a58")}>
         <div className="pins-panel-title"><strong>{translate("chat.dd5705122a58")}</strong><button className="icon-btn tiny" aria-label={translate("chat.0f2cac634ffa")} onClick={()=>setPinsOpen(false)}><Icon name="x" size={15}/></button></div>
-        {entry?.pinsLoading && <p role="status">{translate("chat.705ff05e88ed")}</p>}{entry?.pinsError && <p role="alert">{entry.pinsError} <button className="btn btn-ghost" onClick={()=>void loadPinnedMessages(accountId,channelId)}>{translate("common.b9e10688be01")}</button></p>}{!entry?.pinsLoading && !entry?.pinsError && !entry?.pins?.length ? <p className="muted small">{translate("chat.ccd83eb43bb7")}</p> : entry?.pins?.map(pin=><button className="pinned-message" key={pin.message.id} onClick={()=>{setPinsOpen(false);void jumpToMessage(accountId,channelId,pin.message.id,props.serverId??null).catch(error=>toast((error as Error).message));}}><span><strong>{personOf(pin.message.author).displayName}</strong><small>{new Date(pin.pinnedAt).toLocaleString(localizationPreferences().region,{hourCycle:localizationPreferences().hourCycle})}</small></span><span className="pinned-message-content">{pin.message.content || translate("common.e186297c35aa")}</span></button>)}
+        {entry?.pinsLoading && <p role="status">{translate("chat.705ff05e88ed")}</p>}{entry?.pinsError && <p role="alert">{entry.pinsError} <button className="btn btn-ghost" onClick={()=>void loadPinnedMessages(accountId,channelId)}>{translate("common.b9e10688be01")}</button></p>}{!entry?.pinsLoading && !entry?.pinsError && !entry?.pins?.length ? <p className="muted small">{translate("chat.ccd83eb43bb7")}</p> : entry?.pins?.map(pin=><button className="pinned-message" key={pin.message.id} onClick={()=>{setPinsOpen(false);void jumpToMessage(accountId,channelId,pin.message.id,props.serverId??null).catch(error=>toast((error as Error).message));}}><span><strong>{personOf(pin.message.author).displayName}</strong><small>{new Date(pin.pinnedAt).toLocaleString(localizationPreferences().region,{hourCycle:localizationPreferences().hourCycle})}</small></span><span className="pinned-message-content">{previewText(pin.message.content, nameOf, props.channelOf) || translate("common.e186297c35aa")}</span></button>)}
         {entry?.pinsNextCursor&&<button className="btn btn-ghost" disabled={entry.pinsLoading} onClick={()=>void loadPinnedMessages(accountId,channelId,true)}>{translate("chat.d4d0696420fd")}</button>}
       </div>}
       {props.introduction}
@@ -1017,9 +1059,12 @@ export function Chat(props: ChatProps) {
                   nameOf={nameOf}
                   channelOf={props.channelOf}
                   canModerate={props.canModerate}
+                  serverId={props.serverId}
                   canPin={pinsSupported && (props.canPin??props.canModerate)}
                   canReact={props.canSend}
                   highlighted={focus?.messageId===m.id}
+                  editNow={editId===m.id}
+                  onEditStarted={() => setEditId(null)}
                   onReply={(message) => { changeDraft({ replyToId: message.id }); setReplyResolution({ id: message.id, status: "valid", message }); }}
                 />
               </div>
@@ -1049,6 +1094,7 @@ export function Chat(props: ChatProps) {
         replyValid={replyValid}
         replyStatus={replyStatus}
         onClearReply={() => { changeDraft({ replyToId: null }); setReplyResolution(null); }}
+        onEditLast={() => { if (entry?.hasMoreAfter) returnToLatest(accountId, channelId); setEditLast(true); }}
         onRetryReply={() => setReplyValidationAttempt((attempt) => attempt + 1)}
         draftPersistenceFailed={draftPersistenceFailed}
         onDiscard={() => {

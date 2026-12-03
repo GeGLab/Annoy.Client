@@ -80,6 +80,10 @@ const bridge = {
   integrations: {
     request: (input: IntegrationRequest) => ipcRenderer.invoke("integrations:request", input) as Promise<IntegrationResponse>,
   },
+  /** Link cards of DMs: this computer reads the site (public addresses only). */
+  linkPreview: {
+    fetch: (url: string, country: string | null) => ipcRenderer.invoke("link-preview:fetch", url, country) as Promise<import("../main/link-preview.ts").FetchedLink | null>,
+  },
   /** VPNGo integration: connections to chosen annoy-servers go through a VPNGo profile. */
   vpngo: {
     status: () => ipcRenderer.invoke("vpngo:status") as Promise<VpngoStatus>,

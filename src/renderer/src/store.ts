@@ -1,4 +1,5 @@
 // Must run before this module reads storage: bundling can evaluate this chunk before main.tsx's own code.
+import { normalizeShortcuts } from "./features/shortcuts/model.ts";
 import { accountsToRestore } from "../../shared/saved-accounts.ts";
 import "./storage-migration.ts";
 import {configureLocalization,defaultLocalization,normalizeLocalization,type LocalizationPreferences} from "../../shared/localization/index.ts";
@@ -97,6 +98,7 @@ export type CreatableChannel = "text" | "voice" | "category" | "files" | "code" 
 export type Modal =
   | { kind: "addAccount"; rememberedId?: string; accountId?: string; address?: string }
   | { kind: "switchAccount" }
+  | { kind: "shortcuts" }
   | { kind: "search"; accountId: string; serverId?: string; channelId?: string }
   | { kind: "createServer"; accountId?: string; initialMode?: "create" | "join" }
   | { kind: "serverSettings"; accountId: string; serverId: string; page?: "overview" | "roles" | "bans" | "stickers" | "integrations" | "advanced" }
@@ -104,7 +106,7 @@ export type Modal =
   | { kind: "createChannel"; accountId: string; serverId: string; parentId: string | null; type: CreatableChannel }
   | { kind: "invite"; accountId: string; serverId: string }
   | { kind: "importDiscord"; accountId: string; serverId: string | null }
-  | { kind: "userSettings"; section?: "voice" | "expressions" | "security" | "updates" | "integrations" | "activity"; accountId?: string }
+  | { kind: "userSettings"; section?: "shortcuts" | "voice" | "expressions" | "security" | "updates" | "integrations" | "activity"; accountId?: string }
   | { kind: "screenPicker" }
   | { kind: "deleteAccount"; accountId: string }
   | { kind: "addTab" }
@@ -174,6 +176,11 @@ export interface Settings extends LocalizationPreferences {
   screenAudio: boolean;
   /** Web app on a computer: the desktop interface, the mobile one, or by the window's width. */
   displayMode: "auto" | "desktop" | "mobile";
+  /** Link cards: made for the links this person sends, and shown in the messages they read. */
+  linkPreviewsSend: boolean;
+  linkPreviewsShow: boolean;
+  /** Keys the person changed (features/shortcuts); the others keep their default. */
+  shortcuts: import("./features/shortcuts/model.ts").ShortcutChanges;
 }
 
 export interface AppState {
@@ -290,6 +297,9 @@ const DEFAULT_SETTINGS: Settings = {
   screenFps: 30,
   screenAudio: true,
   displayMode: "auto",
+  linkPreviewsSend: true,
+  linkPreviewsShow: true,
+  shortcuts: {},
 };
 
 function load<T>(key: string, fallback: T): T {
@@ -302,7 +312,7 @@ function load<T>(key: string, fallback: T): T {
       if (saved.screenQuality === "max") saved.screenHeight = 0;
     }
     const glass = (value: unknown, max: number, fallbackValue: number) => (typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(0, Math.round(value))) : fallbackValue);
-    return { ...fallback, ...saved, ...(key === SETTINGS_KEY ? { ...normalizeLocalization(saved,navigator.language), micFilters: normalizeMicFilters(saved.micFilters), appIcon: normalizeAppIcon(saved.appIcon), glassBlur: glass(saved.glassBlur, 30, 16), glassTransparency: glass(saved.glassTransparency, 90, 40), displayMode: saved.displayMode === "desktop" || saved.displayMode === "mobile" ? saved.displayMode : "auto" } : {}) } as T;
+    return { ...fallback, ...saved, ...(key === SETTINGS_KEY ? { ...normalizeLocalization(saved,navigator.language), micFilters: normalizeMicFilters(saved.micFilters), shortcuts: normalizeShortcuts(saved.shortcuts), appIcon: normalizeAppIcon(saved.appIcon), glassBlur: glass(saved.glassBlur, 30, 16), glassTransparency: glass(saved.glassTransparency, 90, 40), displayMode: saved.displayMode === "desktop" || saved.displayMode === "mobile" ? saved.displayMode : "auto" } : {}) } as T;
   } catch {
     return fallback;
   }

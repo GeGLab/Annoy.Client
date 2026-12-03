@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../store.ts";
 import { Brand } from "./Brand.tsx";
 import { SearchButton, useSearchShortcut } from "../features/search/SearchButton.tsx";
+import { useShortcutList } from "../features/shortcuts/Shortcuts.tsx";
 import { Icon } from "./ui.tsx";
 
 export function TitleBar() {
@@ -11,6 +12,7 @@ export function TitleBar() {
   const service = useStore((s) => (view.kind === "service" ? s.services.find((sv) => sv.id === view.serviceId) : undefined));
   const [maximized, setMaximized] = useState(false);
   useSearchShortcut();
+  useShortcutList();
   useEffect(() => {
     void window.annoy?.window.isMaximized().then(setMaximized);
     return window.annoy?.window.onMaximized(setMaximized);

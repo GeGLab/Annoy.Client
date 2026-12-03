@@ -1,16 +1,18 @@
 import { FriendsDashboard, PersonalHeading } from "../../features/redesign/LiveExperience.tsx";
+import { useLocalization } from "../../lib/localization.ts";
 import { useComposerAttach } from "../../lib/composer-attach.ts";
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { DmDraftPreviews, DmLinkPreviews, useSendWithoutPreviews } from "../../features/link-previews/LinkPreviews.tsx";
 import { isStickerMessage, StickerMessage } from "../../features/expression/AnnoySticker.tsx";
 import { t as translate } from "../../../../shared/localization/index.ts";
 import { navigate } from "../../client.ts";
-import { formatClock, formatDay, formatTime, renderContent } from "../../format.tsx";
+import { formatClock, formatDay, formatTime, previewText, renderContent } from "../../format.tsx";
 import { setState, toast, useStore } from "../../store.ts";
 import { ActivityStack } from "../../features/activity/ActivityCard.tsx";
 import { GameInviteCard, sendGameInvite, useCurrentGame } from "../../features/game-invite.tsx";
 import { startDirectCall } from "../../features/direct-calls.ts";
 import { acceptFriend, addFriend, displayName, ensureProfiles, removeFriend, setFriendNickname } from "../../social/index.ts";
-import { deleteDm, editDm, foldDmReactions, loadDmPins, loadThread, markDmRead, openAttachment, openDmWith, reactDm, retryDm, sendDm, sendDmTyping, setStore, setDmPinned } from "../../social/dms.ts";
+import { deleteDm, editDm, foldDmReactions, loadDmPins, loadThread, markDmRead, openAttachment, openDmWith, reactDm, removeDmPreviews, retryDm, sendDm, sendDmTyping, setStore, setDmPinned } from "../../social/dms.ts";
 import { REACTION_SHORTCUTS, ReactionChips } from "../../features/expression/MessageReactions.tsx";
 import { EmojiMenu } from "../../features/expression/MediaPicker.tsx";
 import { cloudUser } from "../../social/profile.ts";
@@ -24,6 +26,13 @@ import { Textarea } from "../ui/textarea.tsx";
 import { Dialog, DialogContent, DialogTitle } from "../ui/dialog.tsx";
 import { Avatar, Icon } from "../ui.tsx";
 import { WelcomeMain } from "../Home.tsx";
+import { EditBox, focusComposer } from "../../features/messages/EditBox.tsx";
+import { useCodeFiles } from "../../features/messages/use-code-files.ts";
+import { useFieldHeight } from "../../features/messages/use-field-height.tsx";
+import { useFormatting } from "../../features/messages/use-formatting.tsx";
+import { isShortcut, shortcutOf } from "../../features/shortcuts/model.ts";
+import { TextFile } from "../../features/messages/CodeBlock.tsx";
+import { isTextFile } from "../../features/messages/code-files.ts";
 import { ReplyPreview } from "../ReplyPreview.tsx";
 import { PendingFile } from "../PendingFile.tsx";
 import { TypingIndicator } from "../TypingIndicator.tsx";
@@ -307,16 +316,21 @@ function AttachmentView({ attachment }: { attachment: DmAttachment }) {
     </button>
     {zoom && <Suspense fallback={null}><ImageViewer images={[{ id: attachment.blobId, url, filename: attachment.name, size: attachment.size }]} initialIndex={0} onClose={() => setZoom(false)} /></Suspense>}
   </>;
-  return (
+  const card = (
     <button className="attachment-file" onClick={() => void download()}>
       <Icon name="file" size={18} />
       <span className="truncate">{attachment.name}</span>
       <small className="muted">{failed ? translate("social.fileGone") : `${Math.max(1, Math.round(attachment.size / 1024))} KB`}</small>
     </button>
   );
+  return isTextFile(attachment.name, attachment.type, attachment.size)
+    ? <TextFile id={attachment.blobId} name={attachment.name} size={attachment.size} keep load={() => openAttachment(attachment).then((blob) => blob.arrayBuffer())} onDownload={() => void download()}>{card}</TextFile>
+    : card;
 }
 
-function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink, reactions = NO_REACTIONS }: { message: DmMessage; compact: boolean; me: string; nameOf: (id: string) => string | undefined; replyTo: DmMessage | undefined; onReply: () => void; integrationLink?: DmLink; reactions?: DmReactions }) {
+/** Memoized: typing in the composer must not draw the whole conversation again. Its props stay the same between keys. */
+const DmRow = memo(function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink, reactions = NO_REACTIONS, editNow = false, onEditStarted }: { message: DmMessage; compact: boolean; me: string; nameOf: (id: string) => string | undefined; replyTo: DmMessage | undefined; onReply: (message: DmMessage) => void; integrationLink?: DmLink; reactions?: DmReactions; editNow?: boolean; onEditStarted?: () => void }) {
+  useLocalization();
   const profile = useStore((s) => s.social.profiles[message.senderId]);
   const isPinned=useStore(s=>s.social.threads[message.conversationId]?.pins?.some(p=>p.message.id===message.id)??false);
   const connected=useStore(s=>s.social.status==="ready");
@@ -324,6 +338,14 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
   const pinningRef=useRef(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.content);
+  const stopEditing = () => { setEditing(false); focusComposer(); };
+  // Asked for from the composer ("edit my last message").
+  useEffect(() => {
+    if (!editNow) return;
+    setDraft(message.content);
+    setEditing(true);
+    onEditStarted?.();
+  }, [editNow]);
   const own = message.senderId === me;
   const recipientId = useStore((s) => s.social.dms.find((d) => d.id === message.conversationId)?.recipientId);
   const meta = message.integration;
@@ -371,7 +393,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
     const content = draft.trim();
     try {
       if (content && content !== message.content) await editDm(message, content);
-      setEditing(false);
+      stopEditing();
     } catch (error) {
       toast((error as Error).message);
     }
@@ -384,7 +406,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
           {replyTo ? (
             <>
               <strong>{nameOf(replyTo.senderId)}</strong>
-              <span className="truncate">{replyTo.content}</span>
+              <span className="truncate">{previewText(replyTo.content, nameOf)}</span>
             </>
           ) : (
             <span className="muted">{translate("social.replyMissing")}</span>
@@ -407,20 +429,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
           {message.state === "undecryptable" ? (
             <div className="message-content muted">{translate("social.undecryptable")}</div>
           ) : editing ? (
-            <div className="edit-box">
-              <Textarea
-                autoFocus
-                value={draft}
-                maxLength={4000}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void save();
-                  } else if (e.key === "Escape") setEditing(false);
-                }}
-              />
-            </div>
+            <EditBox value={draft} onChange={setDraft} onSave={() => void save()} onCancel={stopEditing} />
           ) : message.invite ? (
             <GameInviteCard message={message} mine={own} />
           ) : (
@@ -438,6 +447,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
               ))}
             </div>
           )}
+          {!editing && <DmLinkPreviews message={message} onRemove={own ? () => void removeDmPreviews(message).catch((error) => toast((error as Error).message)) : undefined} />}
           <ReactionChips reactions={reactions} me={me} nameOf={nameOf} disabled={!reactable} busy={reacting} stickers={false} onToggle={(emoji) => void react(emoji)} />
           {message.state === "sending" && <small className="muted">{translate("social.sending")}</small>}
           {message.state === "failed" && (
@@ -463,7 +473,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
             try{await setDmPinned(message,!isPinned);}catch(error){toast((error as Error).message);}
             finally{pinningRef.current=false;setPinning(false);}
           }}><Icon name={isPinned ? "pinOff" : "pin"} size={16}/></button>
-          <button className="icon-btn tiny" title={translate("social.reply")} aria-label={translate("social.reply")} onClick={onReply}>
+          <button className="icon-btn tiny" title={translate("social.reply")} aria-label={translate("social.reply")} onClick={() => onReply(message)}>
             <Icon name="reply" size={16} />
           </button>
           {own && !reply && (
@@ -495,7 +505,7 @@ function DmRow({ message, compact, me, nameOf, replyTo, onReply, integrationLink
       )}
     </div>
   );
-}
+});
 
 function DmConversation({ dmId }: { dmId: string }) {
   const integrationLinks = useDmLinks(dmId);
@@ -518,6 +528,7 @@ function DmConversation({ dmId }: { dmId: string }) {
   const ready = useStore((s) => s.social.status === "ready");
   const muted = useStore((s) => s.settings.mutedChannels.includes(`annoy:${dmId}`));
   const [text, setText] = useState("");
+  const [previewsOff, setPreviewsOff] = useSendWithoutPreviews(text);
   const [files, setFiles] = useState<File[]>([]);
   useComposerAttach(ready ? (picked) => setFiles((current) => [...current, ...picked].slice(0, 10)) : null);
   const [replyTo, setReplyTo] = useState<DmMessage | null>(null);
@@ -528,6 +539,10 @@ function DmConversation({ dmId }: { dmId: string }) {
   const preview=thread?.pins?.find(pin=>pin.message.id===previewPin)?.message;
   const fileInput = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  const edge = useFieldHeight(input, text);
+  const format = useFormatting(input);
+  const shortcuts = useStore((s) => s.settings.shortcuts);
+  const code = useCodeFiles({ text, setText, enabled: ready, room: 10 - files.length, addFiles: (added) => setFiles((current) => [...current, ...added].slice(0, 10)) });
   const commands = useDmCommandChoices(dmId, text.startsWith("/"));
   const slash = useCommandSuggestions(text, commands, setText, input);
   const scroller = useRef<HTMLDivElement>(null);
@@ -611,12 +626,44 @@ function DmConversation({ dmId }: { dmId: string }) {
     if (el && !thread?.loadingOlder && !view.current.pinned && hasOlder) loadOlderNearTop(el);
   }, [thread?.loadingOlder, hasOlder]);
 
-  if (!conversation || !me) return <div className="empty-main" />;
   const title = nickname || displayName(other) || translate("social.unknownUser");
-  const nameOf = (id: string) => (id === me.id ? displayName(me) : id === conversation.recipientId ? title : undefined);
+  const myId = me?.id, myName = displayName(me), otherId = conversation?.recipientId;
+  const nameOf = useCallback((id: string) => (id === myId ? myName : id === otherId ? title : undefined), [myId, myName, otherId, title]);
+
+  const [editId, setEditId] = useState<string | null>(null);
+  const editStarted = useCallback(() => setEditId(null), []);
+  const editLast = () => {
+    const last = visible.findLast((m) => m.senderId === myId && !m.state && !m.integration && !m.invite && !!m.content && !isStickerMessage(m.content));
+    if (!last) return;
+    scroller.current?.querySelector(`[data-row-id="${CSS.escape(last.clientId)}"]`)?.scrollIntoView({ block: "nearest" });
+    setEditId(last.id);
+  };
+
+  // Kept between keys too: the draft lives in this component.
+  const { language, region, hourCycle } = useLocalization();
+  const rows = useMemo(() => visible.map((m, i) => {
+    const prev = visible[i - 1];
+    const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
+    const compact = !newDay && !!prev && !m.replyTo && prev.senderId === m.senderId && !m.integration && !prev.integration && Date.parse(m.createdAt) - Date.parse(prev.createdAt) < GROUP_WINDOW_MS;
+    return (
+      <div key={m.clientId} data-row-id={m.clientId}>
+        {newDay && (
+          <div className="day-divider" role="separator">
+            <span>{formatDay(m.createdAt)}</span>
+          </div>
+        )}
+        <DmRow message={m} compact={compact} me={myId ?? ""} nameOf={nameOf} replyTo={m.replyTo ? byId.get(m.replyTo) : undefined} integrationLink={integrationLinks[m.integration?.id ?? ""]} reactions={reactions.get(m.id)} onReply={setReplyTo} editNow={editId === m.id} onEditStarted={editStarted} />
+      </div>
+    );
+  }), [visible, byId, reactions, integrationLinks, nameOf, myId, language, region, hourCycle, editId]);
+
+  if (!conversation || !me) return <div className="empty-main" />;
   const stored = conversation.store.mine || conversation.store.theirs;
 
   const send = async () => {
+    // A long block still in the text becomes a file first: its name and format are chosen before sending.
+    const rest = code.take(text, null);
+    if (rest !== text) return setText(rest);
     let content = text.trim();
     if (!content && !files.length) return;
     // An integration that reads Steam profiles: "@name" is the other person's Steam (if they show it), nothing is mine.
@@ -625,14 +672,18 @@ function DmConversation({ dmId }: { dmId: string }) {
       try { content = await fillSteamArgs(content, commands, { own: ownSteam, mention: () => steamOfAnnoy(conversation.recipientId, title, "dm") }, aliases); }
       catch (error) { return void toast((error as Error).message); }
     }
-    const picked = files, reply = replyTo?.id ?? null;
+    const picked = files, reply = replyTo?.id ?? null, withoutPreviews = previewsOff;
     setText("");
     setFiles([]);
     setReplyTo(null);
-    await sendDm(dmId, content, picked, reply);
+    await sendDm(dmId, content, picked, reply, { previewsOff: withoutPreviews });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.nativeEvent.isComposing || slash.onKeyDown(e)) return;
+    if (e.nativeEvent.isComposing || slash.onKeyDown(e) || format.onKeyDown(e)) return;
+    if (isShortcut(e.nativeEvent, shortcuts, "editLast") && (!text || shortcutOf(shortcuts, "editLast") !== "ArrowUp")) {
+      e.preventDefault();
+      return editLast();
+    }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void send();
@@ -698,7 +749,7 @@ function DmConversation({ dmId }: { dmId: string }) {
           setPinsOpen(false);
           if(row){row.scrollIntoView({block:"center"});row.tabIndex=-1;row.focus({preventScroll:true});}
           else setPreviewPin(pin.message.id);
-        }}><span><strong>{nameOf(pin.message.senderId)}</strong><small>{formatTime(pin.pinnedAt)}</small></span><span className="pinned-message-content">{pin.message.state==="undecryptable"?translate("social.undecryptable"):pin.message.content||translate("common.e186297c35aa")}</span></button>)}
+        }}><span><strong>{nameOf(pin.message.senderId)}</strong><small>{formatTime(pin.pinnedAt)}</small></span><span className="pinned-message-content">{pin.message.state==="undecryptable"?translate("social.undecryptable"):previewText(pin.message.content,nameOf)||translate("common.e186297c35aa")}</span></button>)}
       </div>}
       <Dialog open={!!preview} onOpenChange={open=>{if(!open)setPreviewPin(null);}}><DialogContent aria-describedby={undefined}><DialogTitle>{translate("chat.dd5705122a58")}</DialogTitle>{preview&&<DmRow message={preview} compact={false} me={me.id} nameOf={nameOf} replyTo={preview.replyTo?byId.get(preview.replyTo):undefined} integrationLink={integrationLinks[preview.integration?.id ?? ""]} reactions={reactions.get(preview.id)} onReply={()=>{setReplyTo(preview);setPreviewPin(null);}}/>}</DialogContent></Dialog>
       <div
@@ -718,34 +769,26 @@ function DmConversation({ dmId }: { dmId: string }) {
               <h2>{title}</h2>
             </div>
           )}
-          {visible.map((m, i) => {
-            const prev = visible[i - 1];
-            const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
-            const compact = !newDay && !!prev && !m.replyTo && prev.senderId === m.senderId && !m.integration && !prev.integration && Date.parse(m.createdAt) - Date.parse(prev.createdAt) < GROUP_WINDOW_MS;
-            return (
-              <div key={m.clientId} data-row-id={m.clientId}>
-                {newDay && (
-                  <div className="day-divider" role="separator">
-                    <span>{formatDay(m.createdAt)}</span>
-                  </div>
-                )}
-                <DmRow message={m} compact={compact} me={me.id} nameOf={nameOf} replyTo={m.replyTo ? byId.get(m.replyTo) : undefined} integrationLink={integrationLinks[m.integration?.id ?? ""]} reactions={reactions.get(m.id)} onReply={() => setReplyTo(m)} />
-              </div>
-            );
-          })}
+          {rows}
         </div>
       </div>
       {replyTo && <ReplyPreview author={nameOf(replyTo.senderId) ?? ""} content={replyTo.content} attachmentNames={replyTo.attachments.map(file => file.name)} nameOf={nameOf} onCancel={() => setReplyTo(null)} />}
       {files.length > 0 && (
         <div className="pending-files">
           {files.map((f, i) => (
-            <PendingFile key={`${f.name}-${f.lastModified}-${i}`} file={f} disabled={false} onRemove={() => setFiles((current) => current.filter((_, j) => j !== i))} />
+            <PendingFile key={`${f.name}-${f.lastModified}-${i}`} file={f} disabled={false}
+              onRemove={() => setFiles((current) => current.filter((_, j) => j !== i))}
+              onReplace={(next) => setFiles((current) => current.map((old, j) => (j === i ? next : old)))}
+              onText={() => { if (code.backToText(f)) setFiles((current) => current.filter((_, j) => j !== i)); }} />
           ))}
         </div>
       )}
       <div className="composer-wrap dm-composer-wrap">
       {slash.menu}
+      <DmDraftPreviews text={text} off={previewsOff} onOff={() => setPreviewsOff(true)} />
       <div className="composer">
+        {edge}
+        {format.bar}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="icon-btn" disabled={!ready} title={translate("social.attach")} aria-label={translate("social.attach")}>
@@ -777,14 +820,17 @@ function DmConversation({ dmId }: { dmId: string }) {
           aria-label={translate("social.messageTo", { p0: title })}
           placeholder={ready ? translate("social.messageTo", { p0: title }) : translate("social.connecting")}
           onChange={(e) => {
-            setText(e.target.value);
+            setText(code.take(e.target.value, e.target.selectionStart));
             if (e.target.value) sendDmTyping(conversation.recipientId);
           }}
           onKeyDown={onKeyDown}
           onPaste={(e) => {
             const pasted = Array.from(e.clipboardData.files);
             if (pasted.length) setFiles((f) => [...f, ...pasted].slice(0, 10));
+            else code.onPaste(e);
           }}
+          onSelect={(e) => { format.onSelect(e); code.onSelect(e); }}
+          onBlur={() => { slash.inputProps.onBlur(); format.onBlur(); }}
         />
         <Button variant="ghost" size="icon" className="composer-send" disabled={!text.trim() && !files.length} onClick={() => void send()} aria-label={translate("social.send")}>
           <Icon name="send" size={19} />

@@ -21,7 +21,8 @@ import { windowStateController } from "./window-state.ts";
 import { allowDevOriginForRemotes } from "./dev-cors.ts";
 import { registerActivity } from "./activity/index.ts";
 import { createAppAccess, SessionRefused } from "./app-access.ts";
-import { registerTheater, closeAllTheater } from "./theater.ts";
+import { registerTheater, closeAllTheater, REFERRER } from "./theater.ts";
+import { allowYoutubeEmbeds, registerLinkPreview } from "./link-preview.ts";
 import { registerSongInfo } from "./song-info.ts";
 import { startScreenAudio, stopScreenAudio, stopScreenAudioNow } from "./screen-audio-linux.ts";
 
@@ -105,6 +106,7 @@ registerSongInfo(ipcMain, authorized);
 const stopDownloads=registerPrivateDownload(()=>win,authorized,authenticatedMainFetch);
 app.on("before-quit",stopDownloads);
 registerIntegrationHttp(ipcMain,authorized);
+registerLinkPreview(ipcMain,authorized);
 const stopVpngo=registerVpngo(ipcMain,authorized,()=>win);
 app.on("before-quit",stopVpngo);
 
@@ -423,6 +425,7 @@ function createWindow(): void {
   // `npm run dev` only: the Vite origin isn't on the CORS allowlist of the production cloud or instances.
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL)
     allowDevOriginForRemotes(session.defaultSession, new URL(process.env.ELECTRON_RENDERER_URL).origin);
+  else allowYoutubeEmbeds(session.defaultSession, REFERRER);
   const windowState = windowStateController({ width: 940, height: 560 });
   const { initial } = windowState;
   win = new BrowserWindow({

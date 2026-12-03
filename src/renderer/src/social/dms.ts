@@ -1,9 +1,12 @@
+import { plainText } from "../features/messages/markdown.ts";
 import { t as translate } from "../../../shared/localization/index.ts";
 import { accountIdentityKey } from "../auth/session.ts";
 import { getState, toast } from "../store.ts";
+import { forgetLinks } from "../features/link-previews/local.ts";
 import { playMessageFeedback } from "../lib/voice-feedback.ts";
 import { cloud, cloudFetch } from "./cloud.ts";
 import * as dm from "./dm-crypto.ts";
+import { makeDmPreviews, previewFiles, readDmPreviews, type DmLinkPreview } from "./link-previews.ts";
 import * as local from "./local-db.ts";
 import { cloudDevice, displayName, runtime, setSocial, social } from "./runtime.ts";
 import { readDmIntegrationMeta, readDmReaction, readGameInvite, type DmReaction, type GameInvite, type CloudDm, type CloudProfile, type DmAttachment, type DmIntegrationMeta, type DmMessage, type DmPayload, type DmPin } from "./types.ts";
@@ -33,6 +36,7 @@ const keys = new Map<string, Promise<CryptoKey>>();
 const pinLoads=new Map<string,symbol>();
 
 export function resetDms(): void {
+  forgetLinks();
   pinLoads.clear();
   myKeys = null;
   keys.clear();
@@ -91,7 +95,9 @@ async function decrypt(stored: local.StoredMessage): Promise<DmMessage> {
     const integration = readDmIntegrationMeta(payload.integration);
     const invite = readGameInvite(payload.invite);
     const reaction = readDmReaction(payload.reaction);
-    return { ...base, content: String(payload.content ?? "").slice(0, 4000), attachments: Array.isArray(payload.attachments) ? payload.attachments.slice(0, 10) : [], replyTo: payload.replyTo ?? null, ...(integration && { integration }), ...(invite && { invite }), ...(reaction && { reaction }) };
+    const content = String(payload.content ?? "").slice(0, 4000);
+    const previews = readDmPreviews(payload.previews, content);
+    return { ...base, ...(payload.textEdited === false && { editedAt: null }), ...(payload.previewsOff === true ? { previewsOff: true as const } : previews && { previews }), content, attachments: Array.isArray(payload.attachments) ? payload.attachments.slice(0, 10) : [], replyTo: payload.replyTo ?? null, ...(integration && { integration }), ...(invite && { invite }), ...(reaction && { reaction }) };
   } catch {
     return { ...base, content: "", attachments: [], replyTo: null, state: "undecryptable" };
   }
@@ -222,7 +228,7 @@ export async function setDmPinned(message:DmMessage,pinned:boolean):Promise<void
     // Reuse the original ciphertext: the other person verifies the same message AAD.
     if(!original)throw new Error(translate("common.5121cfab4e9c"));
     if(runtime.me!==me||runtime.generation!==generation)return;
-    await cloud("chat",path,{method:"PUT",body:{...original,blobs:message.attachments.map(a=>a.blobId)}});
+    await cloud("chat",path,{method:"PUT",body:{...original,blobs:[...message.attachments,...previewFiles(message.previews)].map(a=>a.blobId)}});
   }else await cloud("chat",path,{method:"DELETE"});
   if(runtime.me===me&&runtime.generation===generation)await loadDmPins(message.conversationId);
 }
@@ -246,7 +252,7 @@ export function setDmMessageHook(hook: typeof messageHook): void {
   messageHook = hook;
 }
 
-export async function sendDm(conversationId: string, content: string, files: File[] = [], replyTo: string | null = null, options: { clientId?: string; integration?: DmIntegrationMeta; invite?: GameInvite; reaction?: DmReaction } = {}): Promise<void> {
+export async function sendDm(conversationId: string, content: string, files: File[] = [], replyTo: string | null = null, options: { clientId?: string; integration?: DmIntegrationMeta; invite?: GameInvite; reaction?: DmReaction; previewsOff?: boolean } = {}): Promise<void> {
   const me = runtime.me;
   const other = recipientOf(conversationId);
   if (!me || !other) return;
@@ -254,18 +260,20 @@ export async function sendDm(conversationId: string, content: string, files: Fil
   const integration = options.integration;
   const invite = options.invite;
   const reaction = options.reaction;
+  const previewsOff = options.previewsOff || !getState().settings.linkPreviewsSend;
   const temp = `~${Date.now().toString(36)}${clientId.slice(0, 6)}`;
-  const optimistic: DmMessage = { id: temp, clientId, conversationId, senderId: me, content, attachments: [], replyTo, createdAt: new Date().toISOString(), editedAt: null, state: "sending", ...(integration && { integration }), ...(invite && { invite }), ...(reaction && { reaction }) };
+  const optimistic: DmMessage = { id: temp, clientId, conversationId, senderId: me, content, attachments: [], replyTo, createdAt: new Date().toISOString(), editedAt: null, state: "sending", ...(integration && { integration }), ...(invite && { invite }), ...(reaction && { reaction }), ...(previewsOff && { previewsOff: true as const }) };
   upsertMessage(optimistic);
   try {
     const key = await keyFor(other);
     const attachments = await Promise.all(files.map(uploadFile));
-    const payload: DmPayload = { v: 1, content, ...(attachments.length && { attachments }), ...(replyTo && { replyTo }), ...(integration && { integration }), ...(invite && { invite }), ...(reaction && { reaction }) };
+    const previews = reaction || invite || previewsOff || (integration && integration.op !== "reply") ? undefined : await makeDmPreviews(content, { files: attachments.length, upload: uploadFile });
+    const payload: DmPayload = { v: 1, content, ...(attachments.length && { attachments }), ...(replyTo && { replyTo }), ...(integration && { integration }), ...(invite && { invite }), ...(reaction && { reaction }), ...(previews && { previews }), ...(previewsOff && { previewsOff: true as const }) };
     const sealed = await dm.sealMessage(key, { conversationId, senderId: me, clientId }, payload);
-    const envelope = await cloud<Envelope>("chat", `/v1/dms/${conversationId}/messages`, { body: { device: cloudDevice(), clientId, ...sealed, blobs: attachments.map((a) => a.blobId) } });
+    const envelope = await cloud<Envelope>("chat", `/v1/dms/${conversationId}/messages`, { body: { device: cloudDevice(), clientId, ...sealed, blobs: [...attachments, ...previewFiles(previews)].map((a) => a.blobId) } });
     const stored: local.StoredMessage = { id: envelope.messageId, conversationId, senderId: me, clientId, nonce: sealed.nonce, ciphertext: sealed.ciphertext, createdAt: envelope.createdAt, editedAt: null };
     await local.putMessages(me, [stored]);
-    const sent: DmMessage = { ...optimistic, id: envelope.messageId, attachments, createdAt: envelope.createdAt, state: undefined };
+    const sent: DmMessage = { ...optimistic, id: envelope.messageId, attachments, createdAt: envelope.createdAt, state: undefined, ...(previews && { previews }) };
     upsertMessage(sent, temp);
     if (reaction) return;
     setSocial((s) => {
@@ -312,15 +320,26 @@ export function foldDmReactions(items: readonly DmMessage[]): Map<string, { emoj
 }
 
 export async function editDm(message: DmMessage, content: string): Promise<void> {
+  // An edit can't add files to the message: new links get a small picture inside it.
+  const previews = message.previewsOff || message.invite ? undefined : await makeDmPreviews(content, { kept: message.previews, files: 0, upload: null });
+  await rewriteDm(message, content, previews, true);
+}
+
+/** Takes the link cards off an own message, for both people. */
+export async function removeDmPreviews(message: DmMessage): Promise<void> {
+  await rewriteDm({ ...message, previewsOff: true }, message.content, undefined, !!message.editedAt);
+}
+
+async function rewriteDm(message: DmMessage, content: string, previews: DmLinkPreview[] | undefined, textEdited: boolean): Promise<void> {
   const me = runtime.me;
   const other = recipientOf(message.conversationId);
   if (!me || !other || message.senderId !== me) return;
-  const payload: DmPayload = { v: 1, content, ...(message.attachments.length && { attachments: message.attachments }), ...(message.replyTo && { replyTo: message.replyTo }), ...(message.integration && { integration: message.integration }), ...(message.invite && { invite: message.invite }) };
+  const payload: DmPayload = { v: 1, content, ...(message.attachments.length && { attachments: message.attachments }), ...(message.replyTo && { replyTo: message.replyTo }), ...(message.integration && { integration: message.integration }), ...(message.invite && { invite: message.invite }), ...(message.previewsOff ? { previewsOff: true as const } : previews && { previews }), ...(!textEdited && { textEdited: false as const }) };
   const sealed = await dm.sealMessage(await keyFor(other), { conversationId: message.conversationId, senderId: me, clientId: message.clientId }, payload);
   const envelope = await cloud<Envelope>("chat", `/v1/dms/${message.conversationId}/messages/${message.id}`, { method: "PATCH", body: { device: cloudDevice(), clientId: message.clientId, ...sealed } });
   const stored = await local.getMessage(me, message.id);
   if (stored) await local.putMessages(me, [{ ...stored, nonce: sealed.nonce, ciphertext: sealed.ciphertext, editedAt: envelope.createdAt }]);
-  upsertMessage({ ...message, content, editedAt: envelope.createdAt });
+  upsertMessage({ ...message, content, editedAt: textEdited ? envelope.createdAt : null, previews: message.previewsOff ? undefined : previews });
 }
 
 export async function deleteDm(message: DmMessage): Promise<void> {
@@ -339,7 +358,7 @@ export function retryDm(message: DmMessage): void {
     const t = s.threads[message.conversationId];
     if (t) t.items = t.items.filter((m) => m.id !== message.id);
   });
-  void sendDm(message.conversationId, message.content, [], message.replyTo, message.integration || message.invite ? { clientId: message.clientId, ...(message.integration && { integration: message.integration }), ...(message.invite && { invite: message.invite }) } : {});
+  void sendDm(message.conversationId, message.content, [], message.replyTo, { ...(message.previewsOff && { previewsOff: true }), ...((message.integration || message.invite) && { clientId: message.clientId, ...(message.integration && { integration: message.integration }), ...(message.invite && { invite: message.invite }) }) });
 }
 
 // --- Files --------------------------------------------------------------------------
@@ -392,7 +411,7 @@ export async function receiveEnvelope(envelope: Envelope, live: boolean): Promis
     const message = await decrypt(stored);
     // Files are fetched now: without "store" the server copy goes once every device confirmed.
     await Promise.all(
-      message.attachments.map(async (a) => {
+      [...message.attachments, ...previewFiles(message.previews)].map(async (a) => {
         if (await local.getFile(me, a.blobId)) return;
         const res = await cloudFetch("cdn", `/v1/blobs/${a.blobId}`).catch(() => null);
         if (res) await local.putFile(me, a.blobId, new Uint8Array(await res.arrayBuffer()));
@@ -440,7 +459,7 @@ function arrived(conversationId: string, message: DmMessage, live: boolean): voi
   if (!document.hasFocus() || s.view.kind === "service") {
     const sender = social().profiles[message.senderId];
     try {
-      const n = new Notification(displayName(sender) || "Annoy", { body: message.state === "undecryptable" ? translate("social.newMessage") : message.content.slice(0, 140) || translate("social.sentAttachment"), silent: true });
+      const n = new Notification(displayName(sender) || "Annoy", { body: message.state === "undecryptable" ? translate("social.newMessage") : plainText(message.content, { user: () => "@…", channel: () => "#…" }).slice(0, 140) || translate("social.sentAttachment"), silent: true });
       n.onclick = () => window.focus();
     } catch {
       /* the badge remains */
