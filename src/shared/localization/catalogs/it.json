@@ -2875,5 +2875,7 @@
   "torrents.changeFolder": "Cambia",
   "torrents.warnSetting": "Avvisa prima di scaricare un torrent",
   "channels.moveUp": "Sposta su",
-  "channels.moveDown": "Sposta giù"
+  "channels.moveDown": "Sposta giù",
+  "news.downloads.title": "Scarica torrent nell’app",
+  "news.downloads.body": "Nelle stanze torrent, il pulsante Scarica salva i file su questo computer. L’app scarica soltanto: non condivide. Il tuo IP è visibile nella rete torrent durante il download."
 }

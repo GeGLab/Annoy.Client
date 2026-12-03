@@ -1401,7 +1401,7 @@ const otherDeck = (deck: Deck): Deck => (deck === "music" ? "musicB" : "music");
 /** Plays the room's current item on `deck` and keeps it in sync. Decks are opened and closed by the player. */
 function useDeckDriver(deck: Deck, playback: Playback, media: HTMLMediaElement | null, syncing: boolean, held: () => boolean): void {
   const item = currentItem(playback.state);
-  const [driver, setDriver] = useState<Driver | null>(null);
+  const [made, setMade] = useState<{ deck: Deck; driver: Driver } | null>(null);
   const events = useRef<UserEvents | null>(null);
   const latest = useRef(playback);
   latest.current = playback;
@@ -1419,15 +1419,17 @@ function useDeckDriver(deck: Deck, playback: Playback, media: HTMLMediaElement |
       // A track cued by hand also opens held: it starts with its transition once it has loaded.
       window.annoy?.theater.open(deck, url, kind, { start: state ? playbackPosition(state, offset) : 0, hold: !!state?.paused || heldRef.current() });
       const made = viewDriver(deck, () => events.current!);
-      setDriver(made.driver);
-      return () => { made.dispose(); setDriver(null); };
+      setMade({ deck, driver: made.driver });
+      return () => { made.dispose(); setMade(null); };
     }
     if (!media) return;
     const made = elementDriver(media, () => events.current!);
-    setDriver(made.driver);
-    return () => { made.dispose(); setDriver(null); };
+    setMade({ deck, driver: made.driver });
+    return () => { made.dispose(); setMade(null); };
   }, [deck, view, url, kind, media]);
-  const sync = useSync(driver, playback, syncing);
+  // When the room moves to the other deck, this render still holds the old deck's driver: syncing it
+  // would send the track playing out to the new track's place (0:00) in the middle of the transition.
+  const sync = useSync(made?.deck === deck ? made.driver : null, playback, syncing);
   // A song room's YouTube or file player has no controls of its own: whatever it does by itself
   // (pausing or rewinding at its end, buffering) is never the listener's doing and never moves the room.
   events.current = kind === "site" ? sync : { onUser: () => {}, onEnded: sync.onEnded };

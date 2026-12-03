@@ -2875,5 +2875,7 @@
   "torrents.changeFolder": "変更",
   "torrents.warnSetting": "トレントのダウンロード前に警告",
   "channels.moveUp": "上へ移動",
-  "channels.moveDown": "下へ移動"
+  "channels.moveDown": "下へ移動",
+  "news.downloads.title": "アプリでトレントをダウンロード",
+  "news.downloads.body": "トレントルームの「ダウンロード」ボタンで、ファイルをこのパソコンに保存できます。アプリはダウンロードのみで、シードはしません。ダウンロード中、あなたの IP はトレントネットワークで見えます。"
 }

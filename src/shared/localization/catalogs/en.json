@@ -2875,5 +2875,7 @@
   "torrents.changeFolder": "Change",
   "torrents.warnSetting": "Warn before downloading a torrent",
   "channels.moveUp": "Move up",
-  "channels.moveDown": "Move down"
+  "channels.moveDown": "Move down",
+  "news.downloads.title": "Download torrents in the app",
+  "news.downloads.body": "In torrent rooms, the Download button saves the files on this computer. The app only downloads: it does not seed. Your IP is visible on the torrent network during the download."
 }

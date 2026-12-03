@@ -2875,5 +2875,7 @@
   "torrents.changeFolder": "Changer",
   "torrents.warnSetting": "Avertir avant de télécharger un torrent",
   "channels.moveUp": "Déplacer vers le haut",
-  "channels.moveDown": "Déplacer vers le bas"
+  "channels.moveDown": "Déplacer vers le bas",
+  "news.downloads.title": "Téléchargez des torrents dans l’app",
+  "news.downloads.body": "Dans les salons torrent, le bouton Télécharger enregistre les fichiers sur cet ordinateur. L’app télécharge seulement : elle ne partage pas. Votre IP est visible sur le réseau torrent pendant le téléchargement."
 }

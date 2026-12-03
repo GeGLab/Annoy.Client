@@ -2875,5 +2875,7 @@
   "torrents.changeFolder": "Trocar",
   "torrents.warnSetting": "Avisar antes de baixar torrent",
   "channels.moveUp": "Mover para cima",
-  "channels.moveDown": "Mover para baixo"
+  "channels.moveDown": "Mover para baixo",
+  "news.downloads.title": "Baixe torrents no app",
+  "news.downloads.body": "Nas salas de torrent, o botão Baixar salva os arquivos neste computador. O app só baixa: não semeia. Seu IP fica visível na rede de torrents durante o download."
 }

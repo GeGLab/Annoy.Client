@@ -2875,5 +2875,7 @@
   "torrents.changeFolder": "更改",
   "torrents.warnSetting": "下载种子前提醒",
   "channels.moveUp": "上移",
-  "channels.moveDown": "下移"
+  "channels.moveDown": "下移",
+  "news.downloads.title": "在应用中下载种子",
+  "news.downloads.body": "在种子房间中，“下载”按钮会将文件保存到这台电脑。应用只下载，不做种。下载期间，你的 IP 在种子网络中可见。"
 }
