@@ -159,6 +159,8 @@ const bridge = {
   },
   /** Saves an http(s) file through the system's save dialog. */
   downloadPrivate: (baseUrl:string,token:string,path:string,name:string)=>ipcRenderer.invoke("file:private-download",{baseUrl,token,path,name}) as Promise<{saved:boolean}>,
+  /** False when no program took the link. */
+  openMagnet: (link: string) => ipcRenderer.invoke("magnet:open", link) as Promise<boolean>,
   download: (url: string) => ipcRenderer.send("file:download", url),
   openTeamSpeak: (link: string) => ipcRenderer.send("teamspeak:open", link),
   screen: {

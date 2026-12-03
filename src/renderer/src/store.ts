@@ -93,7 +93,7 @@ export type View =
   | { kind: "home"; accountId: string | null; dmId: string | null }
   | { kind: "server"; accountId: string; serverId: string; channelId: string | null };
 
-export type CreatableChannel = "text" | "voice" | "category" | "files" | "code" | "theater" | "song";
+export type CreatableChannel = "text" | "voice" | "category" | "files" | "code" | "theater" | "song" | "torrent";
 
 export type Modal =
   | { kind: "addAccount"; rememberedId?: string; accountId?: string; address?: string }
@@ -179,6 +179,8 @@ export interface Settings extends LocalizationPreferences {
   /** Link cards: made for the links this person sends, and shown in the messages they read. */
   linkPreviewsSend: boolean;
   linkPreviewsShow: boolean;
+  /** Torrent rooms: a table whose rows expand, or a list with a side panel. */
+  torrentView: "table" | "panel";
   /** Keys the person changed (features/shortcuts); the others keep their default. */
   shortcuts: import("./features/shortcuts/model.ts").ShortcutChanges;
 }
@@ -299,6 +301,7 @@ const DEFAULT_SETTINGS: Settings = {
   displayMode: "auto",
   linkPreviewsSend: true,
   linkPreviewsShow: true,
+  torrentView: "table",
   shortcuts: {},
 };
 

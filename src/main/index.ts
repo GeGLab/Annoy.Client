@@ -669,6 +669,11 @@ ipcMain.on("teamspeak:open", (event, link: unknown) => {
   if (!authorized(event)) return;
   if (typeof link === "string" && link.startsWith("ts3server://")) openExternal(link);
 });
+/** A magnet link of a torrent room, for the torrent program of this computer. */
+ipcMain.handle("magnet:open", async (event, link: unknown) => {
+  if (!authorized(event) || typeof link !== "string" || link.length > 200_000 || !/^magnet:\?xt=urn:bt(?:ih|mh):[a-z0-9]+(?:&|$)/i.test(link)) return false;
+  return shell.openExternal(link).then(() => true, () => false);
+});
 ipcMain.handle("screen:mode", event => authorized(event) ? (systemPicker ? "system" : "app") : null);
 ipcMain.handle("screen:sources", async event => {
   if (!authorized(event)) return [];

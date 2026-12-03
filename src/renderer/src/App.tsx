@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useRef } from "react";
 import { SongDock } from "./features/channels/PlaybackRooms.tsx";
 import { LazyMotion, MotionConfig } from "framer-motion";
 import { applyTheme } from "./lib/theme.ts";
+import { useDialogOpen } from "./lib/open-dialogs.ts";
 import { useUnreadBadge } from "./lib/unread-badge.ts";
 import { TooltipProvider } from "./components/ui/tooltip.tsx";
 import { ChatSkeleton } from "./components/ui/skeleton.tsx";
@@ -193,7 +194,8 @@ export function AppWorkspace() {
   const access = useStore(s => s.access.allowed);
   const view = useStore((s) => s.view);
   const service = useStore((s) => (s.view.kind === "service" ? s.services.find((sv) => sv.id === (s.view as { serviceId: string }).serviceId) : undefined));
-  const modalOpen = useStore((s) => s.modal !== null || s.directCall !== null);
+  const dialogOpen = useDialogOpen();
+  const modalOpen = useStore((s) => s.modal !== null || s.directCall !== null) || dialogOpen;
   const toast = useStore((s) => s.toast);
   const blocking = useStore((s) => isBlocking(s.update));
   const bannerVisible = useBannerVisible();
@@ -231,7 +233,7 @@ export function AppWorkspace() {
   }, [theme, accentColor, surfaceColor, themePreset]);
 
 
-  // Browser services are a native layer above the page; hide it while a modal is open.
+  // Browser services are a native layer above the page; hide it while a modal or any dialog (terms, announcements, confirmations) is open.
   useEffect(() => {
     if (view.kind !== "service") return;
     if (!access || modalOpen || blocking) window.annoy?.services.hide();

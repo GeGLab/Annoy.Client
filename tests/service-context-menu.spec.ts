@@ -110,3 +110,49 @@ test("closing a browser service stops its page but keeps the tab and the login",
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("dialogs opened over a browser service hide it, so they can be read and answered", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "annoy-service-dialog-test-"));
+  const auth = await globalAuthFixture();
+  const env = { ...process.env, ANNOY_GLOBAL_URL: auth.url, ANNOY_TEST_DATA: directory, ELECTRON_RENDERER_URL: "http://127.0.0.1:5178" };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const app = await electron.launch({ executablePath: require("electron"), args: [resolve("tests/fixtures/electron.cjs")], env });
+  try {
+    const page = await app.firstWindow();
+    await auth.authenticate(page);
+    await expect(page.locator(".welcome")).toBeVisible();
+    await app.context().route("https://browser.test/**", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Browser</title>" }));
+    await page.evaluate(async () => {
+      const { addService } = await import(/* @vite-ignore */ `${location.origin}/src/client.ts`);
+      addService({ id: "browser", kind: "web", name: "Browser", url: "https://browser.test" });
+    });
+    const shown = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().flatMap(w => w.contentView.children)
+      .some(child => (child as Electron.WebContentsView).webContents?.getURL().startsWith("https://browser.test") && child.getVisible()));
+    await expect.poll(shown).toBe(true);
+    const terms = (required: boolean) => page.evaluate(async required => {
+      const { setState } = await import(/* @vite-ignore */ `${location.origin}/src/store.ts`);
+      setState((s: any) => { s.global = { ...s.global, termsRequired: required, currentTerms: "2026-12-02" }; });
+    }, required);
+
+    // The terms dialog has no way out but its own buttons: it must never sit behind the service.
+    await terms(true);
+    await expect(page.locator(".terms-gate")).toBeVisible();
+    await expect.poll(shown).toBe(false);
+    await terms(false);
+    await expect(page.locator(".terms-gate")).toHaveCount(0);
+    await expect.poll(shown).toBe(true);
+
+    await page.evaluate(async () => {
+      const { confirmAction } = await import(/* @vite-ignore */ `${location.origin}/src/components/ui/action-dialog.tsx`);
+      void confirmAction("test");
+    });
+    await expect(page.locator(".action-dialog")).toBeVisible();
+    await expect.poll(shown).toBe(false);
+    await page.locator(".action-dialog button").first().click();
+    await expect.poll(shown).toBe(true);
+  } finally {
+    await app.close();
+    await auth.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

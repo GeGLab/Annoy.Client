@@ -9,6 +9,7 @@ import { EntityPicker } from "./ui/entity-picker.tsx";
 import { RadioGroup } from "./ui/radio-group.tsx";
 import { PermissionToggle } from "./ui/permission-toggle.tsx";
 import { Textarea } from "./ui/textarea.tsx";
+import { TorrentNetworkChoice } from "../features/channels/TorrentNetwork.tsx";
 import {
   has,
   Permission,
@@ -23,6 +24,7 @@ import {
   type PermissionName,
   type Role,
   type ServerState,
+  type TorrentNetwork,
   type ServerSummary,
   type User,
   type ServerStickerList,
@@ -55,6 +57,7 @@ import { channelNameTaken, storedChannelName } from "../../../shared/channel-ord
 
 const ALL_NAMES = Object.keys(Permission) as PermissionName[];
 const TEXT_PERMS: PermissionName[] = ["VIEW_CHANNEL", "SEND_MESSAGES", "MANAGE_MESSAGES", "ATTACH_FILES", "MENTION_EVERYONE"];
+const TORRENT_PERMS: PermissionName[] = ["VIEW_CHANNEL", "VIEW_TORRENTS", "ADD_TORRENTS"];
 const VOICE_PERMS: PermissionName[] = ["VIEW_CHANNEL", "CONNECT", "SPEAK", "STREAM", "MUTE_MEMBERS"];
 
 function useServer(accountId: string, serverId: string): { state: ServerState | undefined; me: string | undefined } {
@@ -587,7 +590,7 @@ function OverwriteEditor({ accountId, state, channel, me, signal }: { accountId:
 
   const target = targets.find((t) => t.id === targetId)!;
   const names =
-    channel.type === "voice" ? VOICE_PERMS : channel.type === "text" ? TEXT_PERMS : [...new Set([...TEXT_PERMS, ...VOICE_PERMS])];
+    channel.type === "voice" ? VOICE_PERMS : channel.type === "text" ? TEXT_PERMS : channel.type === "torrent" ? TORRENT_PERMS : [...new Set([...TEXT_PERMS, ...VOICE_PERMS])];
   const api = apiFor(accountId);
   const set = (p: PermissionName, mode: "allow" | "inherit" | "deny") => {
     const bit = Permission[p];
@@ -679,8 +682,9 @@ export function ChannelSettingsModal({ accountId, serverId, channelId }: { accou
   const [ttl, setTtl] = useState(String(channel?.messageTtlMs ?? 0));
   const [kind, setKind] = useState<CategoryKind>(channel?.categoryKind ?? "mixed");
   const kindsSupported = useStore((s) => s.instances[accountId]?.instance?.categoryKinds === true);
-  const [baseline, setBaseline] = useState(() => JSON.stringify([channel?.name ?? "", channel?.topic ?? "", channel?.parentId ?? "", String(channel?.messageTtlMs ?? 0), channel?.categoryKind ?? "mixed"]));
-  const values = JSON.stringify([name, topic, parentId, ttl, kind]);
+  const [baseline, setBaseline] = useState(() => JSON.stringify([channel?.name ?? "", channel?.topic ?? "", channel?.parentId ?? "", String(channel?.messageTtlMs ?? 0), channel?.categoryKind ?? "mixed", channel?.torrentNetwork ?? "full"]));
+  const [network, setNetwork] = useState<TorrentNetwork>(channel?.torrentNetwork ?? "full");
+  const values = JSON.stringify([name, topic, parentId, ttl, kind, network]);
   // Music rooms: whether a finished track leaves the queue for the history. It lives with the
   // room's playback; "unsupported" when the server doesn't have it yet.
   const [removePlayed, setRemovePlayed] = useState<boolean | "unsupported" | null>(null);
@@ -719,6 +723,7 @@ export function ChannelSettingsModal({ accountId, serverId, channelId }: { accou
         ...(channel.type !== "category" && { parentId: parentId || null }),
         ...(channel.type === "text" && { messageTtlMs: Number(ttl) || null }),
         ...(channel.type === "category" && kindsSupported && kind !== (channel.categoryKind ?? "mixed") && { categoryKind: kind }),
+        ...(channel.type === "torrent" && network !== channel.torrentNetwork && { torrentNetwork: network }),
       }, signal),
       translate("settings.286e2185677a"),
     );
@@ -732,7 +737,8 @@ export function ChannelSettingsModal({ accountId, serverId, channelId }: { accou
     setParentId(channel?.parentId ?? "");
     setTtl(String(channel?.messageTtlMs ?? 0));
     setKind(channel?.categoryKind ?? "mixed");
-    setBaseline(JSON.stringify([channel?.name ?? "", channel?.topic ?? "", channel?.parentId ?? "", String(channel?.messageTtlMs ?? 0), channel?.categoryKind ?? "mixed"]));
+    setNetwork(channel?.torrentNetwork ?? "full");
+    setBaseline(JSON.stringify([channel?.name ?? "", channel?.topic ?? "", channel?.parentId ?? "", String(channel?.messageTtlMs ?? 0), channel?.categoryKind ?? "mixed", channel?.torrentNetwork ?? "full"]));
   });
   if (!state || !channel || !me) return null;
   const api = apiFor(accountId);
@@ -772,6 +778,7 @@ export function ChannelSettingsModal({ accountId, serverId, channelId }: { accou
             </Field>
           )}
           {channel.type === "category" && kindsSupported && <CategoryKindChoice value={kind} onChange={setKind} />}
+          {channel.type === "torrent" && <TorrentNetworkChoice value={network} onChange={setNetwork} disabled={channel.createdBy !== me && state.server.ownerId !== me} />}
           {channel.type === "song" && removePlayed !== null && (
             removePlayed === "unsupported"
               ? <p className="muted small">{translate("song.removePlayedServer")}</p>
@@ -822,6 +829,7 @@ let CHANNEL_KINDS: { type: Exclude<CreatableChannel, "category">; icon: IconName
   { type: "code", icon: "code", label: translate("settings.f58b85570398"), hint: translate("settings.1e70fd4d58b6"), placeholder: "projeto" },
   { type: "theater", icon: "theater", label: translate("settings.fbfbad677c30"), hint: translate("settings.40870c267edf"), placeholder: translate("settings.89ec0bb81771") },
   { type: "song", icon: "song", label: translate("settings.fea4b5ceffa8"), hint: translate("settings.5ec4ffe12cbf"), placeholder: translate("settings.0ff883c0e9cf") },
+  { type: "torrent", icon: "magnet", label: translate("torrents.kind"), hint: translate("torrents.kindHint"), placeholder: "torrents" },
 ];
 
 export function CreateChannelModal({
@@ -847,6 +855,8 @@ export function CreateChannelModal({
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState(initialParent ?? "");
   const [categoryKind, setCategoryKind] = useState<CategoryKind>("mixed");
+  const torrentsSupported = useStore((s) => s.instances[accountId]?.instance?.torrents === true);
+  const [network, setNetwork] = useState<TorrentNetwork>("full");
   const [creating, setCreating] = useState(false);
   // Only the categories that take this kind of room.
   const categories = state?.channels.filter((c) => c.type === "category" && categoryAccepts(c.categoryKind, type)) ?? [];
@@ -864,6 +874,7 @@ export function CreateChannelModal({
         type,
         parentId: place || null,
         ...(type === "category" && kindsSupported && { categoryKind }),
+        ...(type === "torrent" && { torrentNetwork: network }),
       }, signal);
       signal.throwIfAborted();
       closeModal();
@@ -884,7 +895,7 @@ export function CreateChannelModal({
             label={translate("settings.54238d0a9e5e")}
             value={type}
             onValueChange={(value) => setType(value as CreatableChannel)}
-            options={CHANNEL_KINDS.map((kind) => ({
+            options={CHANNEL_KINDS.filter((kind) => kind.type !== "torrent" || torrentsSupported).map((kind) => ({
               value: kind.type,
               label: (
                 <>
@@ -911,6 +922,7 @@ export function CreateChannelModal({
         </Field>
         {taken && <p className="error small" role="alert">{translate(type === "category" ? "channels.categoryNameTaken" : "channels.nameTaken")}</p>}
         {type === "category" && kindsSupported && <CategoryKindChoice value={categoryKind} onChange={setCategoryKind} />}
+        {type === "torrent" && <TorrentNetworkChoice value={network} onChange={setNetwork} />}
         {type !== "category" && categories.length > 0 && (
           <Field label={translate("settings.54276aa0307f")}>
             <Select value={place} onChange={(e) => setParentId(e.target.value)}>
@@ -1018,6 +1030,7 @@ onLocalizationChange(()=>{CHANNEL_KINDS=[
   { type: "code", icon: "code", label: translate("settings.f58b85570398"), hint: translate("settings.1e70fd4d58b6"), placeholder: "projeto" },
   { type: "theater", icon: "theater", label: translate("settings.fbfbad677c30"), hint: translate("settings.40870c267edf"), placeholder: translate("settings.89ec0bb81771") },
   { type: "song", icon: "song", label: translate("settings.fea4b5ceffa8"), hint: translate("settings.5ec4ffe12cbf"), placeholder: translate("settings.0ff883c0e9cf") },
+  { type: "torrent", icon: "magnet", label: translate("torrents.kind"), hint: translate("torrents.kindHint"), placeholder: "torrents" },
 ];});
 
 onLocalizationChange(()=>{CHANNEL_KINDS=[
@@ -1027,6 +1040,7 @@ onLocalizationChange(()=>{CHANNEL_KINDS=[
   { type: "code", icon: "code", label: translate("settings.f58b85570398"), hint: translate("settings.1e70fd4d58b6"), placeholder: "projeto" },
   { type: "theater", icon: "theater", label: translate("settings.fbfbad677c30"), hint: translate("settings.40870c267edf"), placeholder: translate("settings.89ec0bb81771") },
   { type: "song", icon: "song", label: translate("settings.fea4b5ceffa8"), hint: translate("settings.5ec4ffe12cbf"), placeholder: translate("settings.0ff883c0e9cf") },
+  { type: "torrent", icon: "magnet", label: translate("torrents.kind"), hint: translate("torrents.kindHint"), placeholder: "torrents" },
 ];});
 
 /** Mixed, text-only or voice-only: what rooms a category takes. */

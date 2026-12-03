@@ -725,3 +725,54 @@ button.lyric-line:not(.active):hover { color: color-mix(in srgb, var(--text) 72%
 .song-main.idle .song-panel.empty .song-empty-hint { margin: 0 0 6px; color: var(--text-muted); font-size: .85714rem; }
 /* The history panel scrolls like the queue: its list fills the panel and scrolls inside it. */
 .queue-history { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+/* Torrent rooms */
+.torrents-room { container: torrents / inline-size; }
+.torrent-views { display: flex; gap: 2px; }
+.torrent-views .icon-btn.active { background: var(--bg-active); color: var(--text); }
+.torrents-scroll { flex: 1; min-height: 0; overflow: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; }
+.torrents-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.torrents-table th { position: sticky; top: -4px; z-index: 1; background: var(--bg-main); padding: 8px; text-align: left; font-size: 0.85714rem; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+.torrents-table td { padding: 8px; border-bottom: 1px solid var(--border); }
+.torrents-table .num { width: 92px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.torrents-table .by { width: 150px; }
+.torrents-table tbody tr:not(.torrent-open) { cursor: pointer; }
+.torrents-table tbody tr:not(.torrent-open):hover, .torrents-table tr.open { background: var(--bg-hover); }
+.torrents-table tr.open > td { border-bottom-color: transparent; }
+.torrent-name { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0; background: none; border: 0; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.torrent-name .icon { flex: none; color: var(--text-muted); }
+.torrent-seeders { color: var(--ok); }
+.torrent-numbers { display: inline-flex; gap: 10px; margin-left: 10px; font-variant-numeric: tabular-nums; }
+.torrent-numbers > span { display: inline-flex; align-items: center; gap: 2px; }
+.torrents-panel { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(200px, 34%) minmax(0, 1fr); }
+.torrents-list { overflow: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid var(--border); }
+.torrent-item { display: grid; gap: 2px; flex: none; min-width: 0; padding: 8px 10px; border: 0; border-radius: var(--radius); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.torrent-item:hover, .torrent-item.active { background: var(--bg-hover); }
+.torrents-side { overflow: auto; padding: 16px; }
+.torrents-side h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+.torrent-details { display: grid; gap: 12px; padding: 4px 0 8px; min-width: 0; }
+.torrents-table .torrent-details { padding-left: 23px; }
+.torrent-description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.torrent-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.torrent-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+.torrent-details dl { display: grid; gap: 4px; margin: 0; }
+.torrent-details dl > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.torrent-details dt { color: var(--text-muted); }
+.torrent-details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.torrent-details ul { list-style: none; margin: 0; padding: 0; }
+.torrent-details code { font-size: 0.92em; overflow-wrap: anywhere; }
+.torrent-files h3 { font-size: 1rem; margin-bottom: 4px; }
+.torrent-files li { display: flex; justify-content: space-between; gap: 16px; padding: 3px 0; }
+.torrent-files li span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.torrent-files li span:last-child { flex: none; font-variant-numeric: tabular-nums; }
+.torrent-source { display: flex; align-items: center; gap: 8px; }
+.torrent-source > :first-child { flex: 1; min-width: 0; }
+@container torrents (max-width: 620px) {
+  .torrents-table .by { display: none; }
+  .torrents-table .num { width: 70px; }
+  .torrents-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 40%) minmax(0, 1fr); }
+  .torrents-list { border-right: 0; border-bottom: 1px solid var(--border); }
+  .torrent-details dl > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+.torrent-network .radio-cards { grid-template-columns: minmax(0, 1fr); }
+.torrent-network .radio-option-copy strong, .torrent-network .radio-option-copy .small { display: block; }

@@ -1,7 +1,7 @@
 import type { Channel, ChannelType } from "@annoy/protocol";
 
 /** Same rule as annoy-server: text-like rooms are named lowercase, with dashes and no spaces. */
-const SLUG_TYPES = new Set<ChannelType>(["text", "files", "code"]);
+const SLUG_TYPES = new Set<ChannelType>(["text", "files", "code", "torrent"]);
 const slug = (s: string) => s.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 100) || "canal";
 export const storedChannelName = (type: ChannelType, name: string) => (SLUG_TYPES.has(type) ? slug(name) : name.trim());
 

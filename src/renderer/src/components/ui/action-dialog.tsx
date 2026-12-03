@@ -3,6 +3,7 @@ import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useRef, useSyncExternalStore } from "react";
 import { Button } from "./button.tsx";
 import { Input } from "./input.tsx";
+import { DialogPresence } from "../../lib/open-dialogs.ts";
 type Request = {
   id: number;
   message: string;
@@ -70,6 +71,7 @@ export function ActionDialogHost() {
         <AlertDialog.Content key={request.id} className="dialog-content action-dialog" onOpenAutoFocus={(event) => {
           if (request.prompt) { event.preventDefault(); input.current?.focus(); }
         }}>
+          <DialogPresence />
           <form
             className="action-dialog-form"
             onSubmit={(e) => {

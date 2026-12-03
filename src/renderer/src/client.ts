@@ -1288,6 +1288,7 @@ function onEvent(accountId: string, event: GatewayEvent): void {
     }
     case "PLAYBACK_UPDATE":
     case "CODE_UPDATE":
+    case "TORRENTS_UPDATE":
       emitRoomEvent(accountId, event);
       return;
     case "INVALID_SESSION":

@@ -207,6 +207,28 @@ export class Api {
     return {bytes:bytes.buffer,type:file.contentType,name:file.filename};
   }
 
+  /** A .torrent or a magnet link for a torrent room. */
+  async addTorrent<T>(channelId: string, body: { file: File | null; magnet: string; description: string; confirmPrivate: boolean }, signal?: AbortSignal): Promise<T> {
+    const path = `/channels/${channelId}/torrents`;
+    if (!body.file) return this.post<T>(path, { magnet: body.magnet, description: body.description, confirmPrivate: body.confirmPrivate }, signal);
+    this.requireConnection();
+    const form = new FormData();
+    form.append("description", body.description);
+    form.append("confirmPrivate", String(body.confirmPrivate));
+    form.append("file", body.file, body.file.name);
+    return this.fetch<T>(path, { method: "POST", headers: { authorization: `Bearer ${this.token}` }, body: form }, signal, WRITE_TIMEOUT_MS);
+  }
+
+  /** Saves a room's .torrent; the request needs this session, so it can't be a plain link. */
+  async saveTorrent(path: string, filename: string): Promise<void> {
+    const response = await fetch(`${this.baseUrl}/api${path}/file`, { headers: { authorization: `Bearer ${this.token}` }, cache: "no-store", redirect: "error" });
+    if (!response.ok) throw new Error(translate("common.044b8ff4fe80"));
+    const url = URL.createObjectURL(await response.blob());
+    const link = Object.assign(document.createElement("a"), { href: url, download: filename });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
   /** Like sendMessage with files, reporting upload progress from 0 to 1. */
   uploadMessage<T>(channelId: string, content: string, files: File[], onProgress: (fraction: number) => void, signal?: AbortSignal): Promise<T> {
     if (!this.canWrite()) return Promise.reject(new Error(translate("common.2ff92506e4aa")));
