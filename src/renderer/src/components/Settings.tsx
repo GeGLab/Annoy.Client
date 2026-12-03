@@ -1,4 +1,6 @@
 import { personOf } from "../social/profiles.ts";
+import { canReviewReports, useReports } from "../features/reports/reports.ts";
+import { ReportsSettings } from "../features/reports/ReportsSettings.tsx";
 import {rich} from "../lib/localization.ts";
 import {t as translate,onLocalizationChange} from "../../../shared/localization/index.ts";
 import { Checkbox } from "./ui/checkbox.tsx";
@@ -250,7 +252,7 @@ function ServerStickers({ accountId, serverId }: { accountId: string; serverId: 
   );
 }
 
-export type ServerSettingsPage = "overview" | "roles" | "bans" | "stickers" | "integrations" | "advanced";
+export type ServerSettingsPage = "overview" | "roles" | "bans" | "stickers" | "integrations" | "reports" | "advanced";
 
 export function ServerSettingsModal({ accountId, serverId, initialPage = "overview" }: { accountId: string; serverId: string; initialPage?: ServerSettingsPage }) {
   const requests = useRequestOwner(JSON.stringify([accountId, serverId, "server-settings"]));
@@ -259,6 +261,9 @@ export function ServerSettingsModal({ accountId, serverId, initialPage = "overvi
   const [tab, setTab] = useState<ServerSettingsPage>(initialPage);
   const stickersSupported = useStore((s) => s.instances[accountId]?.instance?.serverStickers === true);
   const integrationsSupported = useStore((s) => s.instances[accountId]?.instance?.integrations === true);
+  const reportsSupported = useStore((s) => s.instances[accountId]?.instance?.contentReports === true);
+  const canReports = reportsSupported && !!state && !!me && canReviewReports(state, me);
+  const reportCount = useReports(accountId, serverId, canReports)?.items.length ?? 0;
   const [roleId, setRoleId] = useState<string | null>(null);
   const [name, setName] = useState(state?.server.name ?? "");
   const [icon, setIcon] = useState<File | null | undefined>();
@@ -364,12 +369,13 @@ export function ServerSettingsModal({ accountId, serverId, initialPage = "overvi
     finally { setTransferring(false); }
   };
 
-  const pages: { id: ServerSettingsPage; icon: IconName; label: string }[] = [
+  const pages: { id: ServerSettingsPage; icon: IconName; label: string; count?: number }[] = [
     { id: "overview", icon: "gear", label: translate("common.36664e8242af") },
     ...(canRoles ? [{ id: "roles" as const, icon: "shield" as IconName, label: translate("common.0ca317ead9f6") }] : []),
     ...(canBans ? [{ id: "bans" as const, icon: "lock" as IconName, label: translate("settings.3fa784bd9f2f") }] : []),
     ...(canStickers ? [{ id: "stickers" as const, icon: "smile" as IconName, label: translate("settings.stickers.tab") }] : []),
     ...(integrationsSupported ? [{ id: "integrations" as const, icon: "bot" as IconName, label: translate("integrations.server.tab") }] : []),
+    ...(canReports ? [{ id: "reports" as const, icon: "flag" as IconName, label: translate("reports.tab"), count: reportCount }] : []),
   ];
   // Critical actions (ownership, deleting the server) live apart, only for the owner.
   const page: ServerSettingsPage = tab === "advanced" ? (isOwner ? "advanced" : "overview") : pages.some((item) => item.id === tab) ? tab : "overview";
@@ -388,7 +394,7 @@ export function ServerSettingsModal({ accountId, serverId, initialPage = "overvi
           <nav aria-label={translate("settings.server.nav")}>
             {pages.map((item) => (
               <button key={item.id} aria-current={page === item.id ? "page" : undefined} onClick={() => go(item.id)}>
-                <Icon name={item.icon} size={18} />{item.label}
+                <Icon name={item.icon} size={18} />{item.label}{!!item.count && <span className="menu-count">{item.count}</span>}
               </button>
             ))}
             {isOwner && <>
@@ -556,6 +562,7 @@ export function ServerSettingsModal({ accountId, serverId, initialPage = "overvi
 
       {page === "bans" && <section className="settings-section"><h3>{translate("settings.3fa784bd9f2f")}</h3><Bans accountId={accountId} serverId={serverId} /></section>}
       {page === "stickers" && canStickers && <section className="settings-section"><h3>{translate("settings.stickers.tab")}</h3><ServerStickers accountId={accountId} serverId={serverId} /></section>}
+      {page === "reports" && canReports && <section className="settings-section"><h3>{translate("reports.tab")}</h3><ReportsSettings accountId={accountId} state={state} canThreshold={canServer} /></section>}
       {page === "integrations" && integrationsSupported && <section className="settings-section"><h3>{translate("integrations.server.tab")}</h3><ServerIntegrations accountId={accountId} serverId={serverId} isOwner={isOwner} /></section>}
         </div>
       </div>

@@ -5,6 +5,7 @@ import { requestNavigation } from "./lib/navigation-guard.ts";
 import {t as translate} from "../../shared/localization/index.ts";
 import type { ChannelReadState, DmChannel, GatewayEvent, ImportJob, MemberPage, Message, MessageWindow, PinnedMessage, PinnedMessagePage, ServerState, ServerSummary, User } from "@annoy/protocol";
 import { emitRoomEvent } from "./features/channels/events.ts";
+import { emitReportsChanged } from "./features/reports/events.ts";
 import { Api, fetchInfo } from "./api.ts";
 import { previewText } from "./format.tsx";
 import { Gateway, type RecoveryEvent } from "./gateway.ts";
@@ -1290,6 +1291,9 @@ function onEvent(accountId: string, event: GatewayEvent): void {
     case "CODE_UPDATE":
     case "TORRENTS_UPDATE":
       emitRoomEvent(accountId, event);
+      return;
+    case "REPORTS_UPDATE":
+      emitReportsChanged(accountId, event.d.serverId);
       return;
     case "INVALID_SESSION":
       toast(translate("common.a63365b69dc0",{p0:(getState().accounts.find((a) => a.id === accountId)?.instanceName ?? "servidor")}));

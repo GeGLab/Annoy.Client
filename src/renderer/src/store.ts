@@ -101,7 +101,7 @@ export type Modal =
   | { kind: "shortcuts" }
   | { kind: "search"; accountId: string; serverId?: string; channelId?: string }
   | { kind: "createServer"; accountId?: string; initialMode?: "create" | "join" }
-  | { kind: "serverSettings"; accountId: string; serverId: string; page?: "overview" | "roles" | "bans" | "stickers" | "integrations" | "advanced" }
+  | { kind: "serverSettings"; accountId: string; serverId: string; page?: "overview" | "roles" | "bans" | "stickers" | "integrations" | "reports" | "advanced" }
   | { kind: "channelSettings"; accountId: string; serverId: string; channelId: string }
   | { kind: "createChannel"; accountId: string; serverId: string; parentId: string | null; type: CreatableChannel }
   | { kind: "invite"; accountId: string; serverId: string }

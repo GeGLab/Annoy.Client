@@ -1,4 +1,5 @@
 import { personOf, usePerson, useProfilesRevision } from "../social/profiles.ts";
+import { canReviewReports, useReports } from "../features/reports/reports.ts";
 import { CommunityCover, CommunitySummary, CommunityWelcome, CommunityPulse } from "../features/redesign/LiveExperience.tsx";
 import {rich} from "../lib/localization.ts";
 import {t as translate} from "../../../shared/localization/index.ts";
@@ -235,7 +236,11 @@ function ChannelList({ accountId, state, me, activeId }: { accountId: string; st
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const perms = state.permissions;
   const isOwner = state.server.ownerId === me;
-  const canSettings = isOwner || [Permission.MANAGE_SERVER, Permission.MANAGE_ROLES, Permission.BAN_MEMBERS].some((p) => has(perms, p));
+  const reportsSupported = useStore((s) => s.instances[accountId]?.instance?.contentReports === true);
+  const canReports = reportsSupported && canReviewReports(state, me);
+  const reports = useReports(accountId, state.server.id, canReports);
+  const reportCount = reports?.items.length ?? 0;
+  const canSettings = isOwner || canReports || [Permission.MANAGE_SERVER, Permission.MANAGE_ROLES, Permission.BAN_MEMBERS].some((p) => has(perms, p));
   const canChannels = has(perms, Permission.MANAGE_CHANNELS);
   const muted = useStore((s) => s.settings.mutedServers.includes(notificationKey(accountId, state.server.id)));
 
@@ -319,6 +324,9 @@ function ChannelList({ accountId, state, me, activeId }: { accountId: string; st
           )}
           {canSettings && (
             <DropdownMenuItem onSelect={() => openModal({ kind: "serverSettings", accountId, serverId: state.server.id })}>{rich("common.a86cf2b71570",{p0:(<Icon name="gear" />)})}</DropdownMenuItem>
+          )}
+          {reportCount > 0 && (
+            <DropdownMenuItem onSelect={() => openModal({ kind: "serverSettings", accountId, serverId: state.server.id, page: "reports" })}><Icon name="flag" />{translate("reports.tab")}<span className="menu-count">{reportCount}</span></DropdownMenuItem>
           )}
           {canChannels && (
             <>

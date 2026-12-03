@@ -16,6 +16,7 @@ import { Textarea } from "../../components/ui/textarea.tsx";
 import { useRequestOwner } from "../../lib/use-request-owner.ts";
 import { TorrentDownloadAction, TorrentDownloadMark } from "../torrents/TorrentDownload.tsx";
 import { onRoomEvent } from "./events.ts";
+import { ReportDialog } from "../reports/ReportDialog.tsx";
 
 type Sort = "recent" | "name" | "size" | "seeders";
 const PAGE = 50;
@@ -87,7 +88,7 @@ function Copyable({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function Details({ accountId, torrent, canDelete }: { accountId: string; torrent: Torrent; canDelete: boolean }) {
+function Details({ accountId, torrent, canDelete, onReport }: { accountId: string; torrent: Torrent; canDelete: boolean; onReport?: () => void }) {
   const [files, setFiles] = useState<TorrentFile[]>([]);
   const [next, setNext] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -113,12 +114,14 @@ function Details({ accountId, torrent, canDelete }: { accountId: string; torrent
   };
   return (
     <div className="torrent-details">
+      {torrent.hidden && <p className="report-hidden-note"><Icon name="eyeOff" size={14} />{translate("reports.hiddenHint")}</p>}
       {torrent.description && <p className="torrent-description">{torrent.description}</p>}
       <div className="torrent-actions">
         <TorrentDownloadAction accountId={accountId} torrent={torrent} />
         <button type="button" className={`btn btn-small${window.annoy?.torrents ? " btn-ghost" : ""}`} onClick={() => void open()}><Icon name="magnet" size={15} /> {translate("torrents.openMagnet")}</button>
         <button type="button" className="btn btn-small btn-ghost" onClick={() => void navigator.clipboard.writeText(torrent.magnet).then(() => toast(translate("torrents.copied")))}><Icon name="copy" size={15} /> {translate("torrents.copyMagnet")}</button>
         {torrent.hasFile && <button type="button" className="btn btn-small btn-ghost" onClick={() => void act(apiFor(accountId).saveTorrent(path, `${torrent.name}.torrent`))}><Icon name="download" size={15} /> {translate("torrents.download")}</button>}
+        {onReport && <button type="button" className="btn btn-small btn-ghost" onClick={onReport}><Icon name="flag" size={15} /> {translate("reports.action")}</button>}
         {canDelete && <button type="button" className="btn btn-small btn-ghost danger-text" onClick={() => void remove()}><Icon name="trash" size={15} /> {translate("torrents.delete")}</button>}
       </div>
       <dl>
@@ -160,6 +163,9 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
   const requests = useRequestOwner(JSON.stringify([accountId, channel.id, "torrents"]));
   const canAdd = has(perms, Permission.ADD_TORRENTS);
   const isAdmin = has(perms, Permission.ADMINISTRATOR);
+  const canReport = useStore((s) => s.instances[accountId]?.instance?.contentReports === true);
+  const [reporting, setReporting] = useState<Torrent | null>(null);
+  const hiddenMark = (t: Torrent) => t.hidden && <span className="report-hidden" title={translate("reports.hiddenHint")}><Icon name="eyeOff" size={13} />{translate("reports.hidden")}</span>;
   const names = useMemo(() => new Map(state.members.map((m) => [m.user.id, displayNameOf(m)])), [state.members]);
   const authorOf = (t: Torrent) => (t.author ? names.get(t.author.id) ?? personOf(t.author).displayName : "–");
 
@@ -196,7 +202,7 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
 
   const torrents = page?.torrents ?? [];
   const shown = torrents.find((t) => t.id === selected) ?? (view === "panel" ? torrents[0] : undefined);
-  const details = (t: Torrent) => <Details key={t.id} accountId={accountId} torrent={t} canDelete={isAdmin || t.author?.id === me} />;
+  const details = (t: Torrent) => <Details key={t.id} accountId={accountId} torrent={t} canDelete={isAdmin || t.author?.id === me} onReport={canReport ? () => setReporting(t) : undefined} />;
   const numbers = (t: Torrent) => <span className="torrent-numbers"><span className="torrent-seeders" title={translate("torrents.seeders")}><Icon name="up" size={13} />{count(t.seeders)}</span><span title={translate("torrents.leechers")}><Icon name="down" size={13} />{count(t.leechers)}</span></span>;
   const more = page && page.nextOffset !== null && (
     <button type="button" className="btn btn-ghost files-more" onClick={() => { loaded.current = torrents.length + PAGE; void load(); }}>{translate("torrents.more", { p0: number(page.total - torrents.length) })}</button>
@@ -248,7 +254,7 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
                 return (
                   <Fragment key={t.id}>
                     <tr className={open ? "open" : undefined} onClick={() => setSelected(open ? null : t.id)}>
-                      <td><button type="button" className="torrent-name" aria-expanded={open}><Icon name={open ? "chevron" : "right"} size={15} /><span className="truncate" title={t.name}>{t.name}</span><TorrentDownloadMark infoHash={t.infoHash} /></button></td>
+                      <td><button type="button" className="torrent-name" aria-expanded={open}><Icon name={open ? "chevron" : "right"} size={15} /><span className="truncate" title={t.name}>{t.name}</span>{hiddenMark(t)}<TorrentDownloadMark infoHash={t.infoHash} /></button></td>
                       <td className="num">{t.size === null ? "–" : formatSize(t.size)}</td><td className="num torrent-seeders">{count(t.seeders)}</td><td className="num">{count(t.leechers)}</td><td className="by truncate">{authorOf(t)}</td>
                     </tr>
                     {open && <tr className="torrent-open"><td colSpan={5}>{details(t)}</td></tr>}
@@ -265,6 +271,7 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
             {torrents.map((t) => (
               <button type="button" key={t.id} className={`torrent-item${shown?.id === t.id ? " active" : ""}`} aria-current={shown?.id === t.id || undefined} onClick={() => setSelected(t.id)}>
                 <strong className="truncate" title={t.name}>{t.name}</strong>
+                {hiddenMark(t)}
                 <small className="muted">{t.size === null ? "–" : formatSize(t.size)}{numbers(t)} <TorrentDownloadMark infoHash={t.infoHash} /></small>
               </button>
             ))}
@@ -274,6 +281,7 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
         </div>
       )}
       {dragging && <div className="files-drop" aria-hidden><Icon name="upload" size={36} /><strong>{translate("torrents.add")}</strong></div>}
+      {reporting && <ReportDialog accountId={accountId} channelId={channel.id} target={{ kind: "torrent", itemId: reporting.id, name: reporting.name }} onClose={() => setReporting(null)} />}
       {adding && <AddTorrent accountId={accountId} channelId={channel.id} initial={adding.file} onClose={() => setAdding(null)} onAdded={(t) => { setAdding(null); setSelected(t.id); void load(); }} />}
     </section>
   );
