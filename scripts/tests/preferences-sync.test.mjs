@@ -5,7 +5,7 @@ import { registerHooks } from "node:module";
 // features/preferences/sync.ts: Aparência sealed in the Annoy account. The store, the cloud and the
 // session are stand-ins; the crypto is the real WebCrypto.
 const h = { mocks: [], listeners: new Set(), storage: new Map(), server: { version: 0, data: null, conflicts: 0, puts: 0 } };
-const settings = (patch = {}) => ({ theme: "dark", themePreset: "classic", accentColor: null, surfaceColor: null, appIcon: "classic", glassBlur: 16, glassTransparency: 40, displayMode: "auto", linkPreviewsSend: true, linkPreviewsShow: true, torrentView: "table", shortcuts: {}, barPosition: "side", ...patch });
+const settings = (patch = {}) => ({ theme: "dark", themePreset: "classic", accentColor: null, surfaceColor: null, appIcon: "classic", glassBlur: 16, glassTransparency: 40, displayMode: "auto", linkPreviewsSend: true, linkPreviewsShow: true, torrentView: "table", torrentWarning: true, shortcuts: {}, barPosition: "side", ...patch });
 h.state = { settings: settings() };
 globalThis.__annoyPreferenceTests = h;
 const stubs = new Map();
@@ -63,7 +63,7 @@ async function remoteWrites(values) {
 }
 
 test("only well-formed values from the account are taken", () => {
-  assert.deepEqual(sync.normalizePreferences({ theme: "neon", themePreset: "nope", accentColor: "red", surfaceColor: "#12345", glassBlur: "9", displayMode: "tv", linkPreviewsSend: "no", linkPreviewsShow: 0, torrentView: "cards", barPosition: "top" }), {});
+  assert.deepEqual(sync.normalizePreferences({ theme: "neon", themePreset: "nope", accentColor: "red", surfaceColor: "#12345", glassBlur: "9", displayMode: "tv", linkPreviewsSend: "no", linkPreviewsShow: 0, torrentView: "cards", torrentWarning: "no", barPosition: "top" }), {});
   assert.deepEqual(sync.normalizePreferences({ theme: "light", themePreset: "ocean", accentColor: "#AABBCC", surfaceColor: null, glassBlur: 99, glassTransparency: 43, displayMode: "mobile", linkPreviewsSend: false, linkPreviewsShow: true }),
     { theme: "light", themePreset: "ocean", accentColor: "#AABBCC", surfaceColor: null, glassBlur: 30, glassTransparency: 45, displayMode: "mobile", linkPreviewsSend: false, linkPreviewsShow: true });
   assert.deepEqual(Object.keys(sync.pick(settings())), [...sync.SYNCED_FIELDS], "layout and other settings stay on the device");

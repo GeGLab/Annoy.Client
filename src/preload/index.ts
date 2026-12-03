@@ -6,6 +6,7 @@ import type { AppAccessState } from "../shared/app-access.ts";
 import type { UpdateState } from "../shared/update.ts";
 import type { UpdateChannel, UpdateChannelInfo } from "../shared/update-channels.ts";
 import type { ActivityPreferences, DesktopActivitySnapshot } from "../shared/activity.ts";
+import type { TorrentDownloadRequest, TorrentDownloads } from "../shared/torrent-downloads.ts";
 import type { OverlayMenuPick, OverlayMenuSpec } from "../shared/overlay-menu.ts";
 import type { IntegrationRequest, IntegrationResponse } from "../main/integrations/http.ts";
 import type { VpngoApplied, VpngoRoutes, VpngoStatus } from "../main/integrations/vpngo.ts";
@@ -161,6 +162,20 @@ const bridge = {
   downloadPrivate: (baseUrl:string,token:string,path:string,name:string)=>ipcRenderer.invoke("file:private-download",{baseUrl,token,path,name}) as Promise<{saved:boolean}>,
   /** False when no program took the link. */
   openMagnet: (link: string) => ipcRenderer.invoke("magnet:open", link) as Promise<boolean>,
+  /** Downloads of the torrent rooms, in this app. Null while signed out. */
+  torrents: {
+    get: () => ipcRenderer.invoke("torrents:get") as Promise<TorrentDownloads | null>,
+    start: (request: TorrentDownloadRequest) => ipcRenderer.invoke("torrents:start", request) as Promise<boolean>,
+    /** Cancels it and deletes the unfinished files; a finished one only leaves the list. */
+    remove: (infoHash: string) => ipcRenderer.invoke("torrents:remove", infoHash) as Promise<void>,
+    show: (infoHash: string) => ipcRenderer.invoke("torrents:show", infoHash) as Promise<boolean>,
+    chooseFolder: () => ipcRenderer.invoke("torrents:folder") as Promise<TorrentDownloads | null>,
+    onState(listener: (state: TorrentDownloads) => void): () => void {
+      const handler = (_e: IpcRendererEvent, state: TorrentDownloads) => listener(state);
+      ipcRenderer.on("torrents:state", handler);
+      return () => ipcRenderer.off("torrents:state", handler);
+    },
+  },
   download: (url: string) => ipcRenderer.send("file:download", url),
   openTeamSpeak: (link: string) => ipcRenderer.send("teamspeak:open", link),
   screen: {
@@ -187,7 +202,9 @@ const bridge = {
   },
 };
 
-export type AnnoyBridge = typeof bridge & {
+export type AnnoyBridge = Omit<typeof bridge, "torrents"> & {
+  /** Absent in the web app: a browser cannot reach ordinary torrent peers. */
+  torrents?: (typeof bridge)["torrents"];
   /** Only in the web app (annoy-pwa): `computer` is a browser that is neither iOS nor Android. */
   web?: { computer: boolean };
 };

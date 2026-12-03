@@ -4,7 +4,17 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "electron-vite";
 
 export default defineConfig({
-  main: {},
+  main: {
+    resolve: {
+      // The torrent engine (src/torrent) goes without the optional native modules of webtorrent.
+      alias: [
+        { find: "webrtc-polyfill", replacement: resolve(import.meta.dirname, "src/torrent/stubs/webrtc.ts") },
+        { find: "@silentbot1/nat-api", replacement: resolve(import.meta.dirname, "src/torrent/stubs/nat.ts") },
+        { find: /^(?:utp-native|bufferutil|utf-8-validate)$/, replacement: resolve(import.meta.dirname, "src/torrent/stubs/missing.cjs") },
+      ],
+    },
+    build: { rollupOptions: { input: { index: resolve(import.meta.dirname, "src/main/index.ts"), "torrent-engine": resolve(import.meta.dirname, "src/torrent/engine.ts") } } },
+  },
   preload: {
     // Sandboxed preloads must be CommonJS.
     build: {

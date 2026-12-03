@@ -14,6 +14,7 @@ import { Input } from "../../components/ui/input.tsx";
 import { Select } from "../../components/ui/select.tsx";
 import { Textarea } from "../../components/ui/textarea.tsx";
 import { useRequestOwner } from "../../lib/use-request-owner.ts";
+import { TorrentDownloadAction, TorrentDownloadMark } from "../torrents/TorrentDownload.tsx";
 import { onRoomEvent } from "./events.ts";
 
 type Sort = "recent" | "name" | "size" | "seeders";
@@ -114,7 +115,8 @@ function Details({ accountId, torrent, canDelete }: { accountId: string; torrent
     <div className="torrent-details">
       {torrent.description && <p className="torrent-description">{torrent.description}</p>}
       <div className="torrent-actions">
-        <button type="button" className="btn btn-small" onClick={() => void open()}><Icon name="magnet" size={15} /> {translate("torrents.openMagnet")}</button>
+        <TorrentDownloadAction accountId={accountId} torrent={torrent} />
+        <button type="button" className={`btn btn-small${window.annoy?.torrents ? " btn-ghost" : ""}`} onClick={() => void open()}><Icon name="magnet" size={15} /> {translate("torrents.openMagnet")}</button>
         <button type="button" className="btn btn-small btn-ghost" onClick={() => void navigator.clipboard.writeText(torrent.magnet).then(() => toast(translate("torrents.copied")))}><Icon name="copy" size={15} /> {translate("torrents.copyMagnet")}</button>
         {torrent.hasFile && <button type="button" className="btn btn-small btn-ghost" onClick={() => void act(apiFor(accountId).saveTorrent(path, `${torrent.name}.torrent`))}><Icon name="download" size={15} /> {translate("torrents.download")}</button>}
         {canDelete && <button type="button" className="btn btn-small btn-ghost danger-text" onClick={() => void remove()}><Icon name="trash" size={15} /> {translate("torrents.delete")}</button>}
@@ -246,7 +248,7 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
                 return (
                   <Fragment key={t.id}>
                     <tr className={open ? "open" : undefined} onClick={() => setSelected(open ? null : t.id)}>
-                      <td><button type="button" className="torrent-name" aria-expanded={open}><Icon name={open ? "chevron" : "right"} size={15} /><span className="truncate" title={t.name}>{t.name}</span></button></td>
+                      <td><button type="button" className="torrent-name" aria-expanded={open}><Icon name={open ? "chevron" : "right"} size={15} /><span className="truncate" title={t.name}>{t.name}</span><TorrentDownloadMark infoHash={t.infoHash} /></button></td>
                       <td className="num">{t.size === null ? "–" : formatSize(t.size)}</td><td className="num torrent-seeders">{count(t.seeders)}</td><td className="num">{count(t.leechers)}</td><td className="by truncate">{authorOf(t)}</td>
                     </tr>
                     {open && <tr className="torrent-open"><td colSpan={5}>{details(t)}</td></tr>}
@@ -263,7 +265,7 @@ export function TorrentsView({ accountId, state, channel, perms }: { accountId: 
             {torrents.map((t) => (
               <button type="button" key={t.id} className={`torrent-item${shown?.id === t.id ? " active" : ""}`} aria-current={shown?.id === t.id || undefined} onClick={() => setSelected(t.id)}>
                 <strong className="truncate" title={t.name}>{t.name}</strong>
-                <small className="muted">{t.size === null ? "–" : formatSize(t.size)}{numbers(t)}</small>
+                <small className="muted">{t.size === null ? "–" : formatSize(t.size)}{numbers(t)} <TorrentDownloadMark infoHash={t.infoHash} /></small>
               </button>
             ))}
             {more}

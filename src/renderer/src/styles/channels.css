@@ -776,3 +776,12 @@ button.lyric-line:not(.active):hover { color: color-mix(in srgb, var(--text) 72%
 }
 .torrent-network .radio-cards { grid-template-columns: minmax(0, 1fr); }
 .torrent-network .radio-option-copy strong, .torrent-network .radio-option-copy .small { display: block; }
+.torrent-download { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-variant-numeric: tabular-nums; }
+.torrent-download progress { width: 140px; height: 6px; appearance: none; border: 0; border-radius: 3px; overflow: hidden; background: var(--bg-active); }
+.torrent-download progress::-webkit-progress-bar { background: var(--bg-active); }
+.torrent-download progress::-webkit-progress-value { background: var(--ok); }
+.torrent-mark { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--ok); font-size: 0.85714rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.torrent-folder { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
+.torrent-folder > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.action-dialog-check { display: flex; align-items: center; gap: 8px; margin-top: 14px; cursor: pointer; }
+.action-dialog-description { white-space: pre-line; }
