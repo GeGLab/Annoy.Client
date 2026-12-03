@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useRef, type ComponentProps } from "react";
 import { cn } from "../../lib/utils.ts";
+import { DialogPresence } from "../../lib/open-dialogs.ts";
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;
@@ -20,7 +21,7 @@ export function DialogContent({ className, overlayClassName, children, showClose
     const focused = document.activeElement;
     if (focused instanceof HTMLElement && focused.closest('[role="dialog"], [role="menu"], [role="listbox"]')) return;
     if (opener.current?.isConnected) opener.current.focus();
-  }); } }} {...props}>{children}{showClose && <DialogPrimitive.Close className="icon-btn dialog-close" aria-label={translate("common.0f2bd88ef0ac")}><X size={18} /></DialogPrimitive.Close>}</DialogPrimitive.Content></DialogPrimitive.Portal>;
+  }); } }} {...props}><DialogPresence />{children}{showClose && <DialogPrimitive.Close className="icon-btn dialog-close" aria-label={translate("common.0f2bd88ef0ac")}><X size={18} /></DialogPrimitive.Close>}</DialogPrimitive.Content></DialogPrimitive.Portal>;
 }
 
 

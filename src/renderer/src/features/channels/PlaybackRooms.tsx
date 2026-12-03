@@ -15,6 +15,7 @@ import { VoiceStage } from "../../components/VoiceStage.tsx";
 import { Avatar, Icon, type IconName } from "../../components/ui.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "../../components/ui/dropdown-menu.tsx";
 import { currentItem, elementDriver, useSync, usePlayback, viewDriver, type Driver, type Playback, type UserEvents } from "./playback.ts";
+import { useDialogOpen } from "../../lib/open-dialogs.ts";
 import { useRequestOwner } from "../../lib/use-request-owner.ts";
 import { isCancellation } from "../../../../shared/requests.ts";
 import type { LyricLine, SongInfo } from "../../../../shared/song-info.ts";
@@ -41,7 +42,8 @@ function clock(seconds: number): string {
 function useViewBounds(slot: Slot, el: HTMLElement | null, active: boolean): void {
   const modal = useStore((s) => s.modal !== null);
   const overlay = useOverlayOpen();
-  const modalOpen = modal || overlay;
+  const dialog = useDialogOpen();
+  const modalOpen = modal || overlay || dialog;
   useLayoutEffect(() => {
     const bridge = window.annoy?.theater;
     if (!bridge) return;
