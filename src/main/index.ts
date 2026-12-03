@@ -16,6 +16,7 @@ import { join,isAbsolute } from "node:path";
 import { parseOverlayMenuPick, parseOverlayMenuSpec, type OverlayMenuPick } from "../shared/overlay-menu.ts";
 import { app, BrowserWindow, clipboard, desktopCapturer, ipcMain, nativeImage, powerMonitor, powerSaveBlocker, safeStorage, session, shell, Tray, Menu, WebContentsView, type Session } from "electron";
 import { sitesFor, type Service } from "../shared/services.ts";
+import { MAGNET } from "../shared/torrent-downloads.ts";
 import { startUpdater } from "./updater.ts";
 import { windowStateController } from "./window-state.ts";
 import { allowDevOriginForRemotes } from "./dev-cors.ts";
@@ -24,6 +25,7 @@ import { createAppAccess, SessionRefused } from "./app-access.ts";
 import { registerTheater, closeAllTheater, REFERRER } from "./theater.ts";
 import { allowYoutubeEmbeds, registerLinkPreview } from "./link-preview.ts";
 import { registerSongInfo } from "./song-info.ts";
+import { registerTorrents } from "./torrents.ts";
 import { startScreenAudio, stopScreenAudio, stopScreenAudioNow } from "./screen-audio-linux.ts";
 
 const mediaWindowIds = new Set<number>();
@@ -83,6 +85,7 @@ const cloudUrls = {
   dev: (process.env.ANNOY_DEV_URL || "https://devannoy.geg.dev.br").replace(/\/+$/, ""),
 };
 let resettingRenderer = false;
+let torrents: ReturnType<typeof registerTorrents> | null = null;
 const appAccess = createAppAccess(authUrl, state => {
   if (!state.allowed) {
     showService(null);
@@ -91,6 +94,7 @@ const appAccess = createAppAccess(authUrl, state => {
     serviceWindows.clear();
     closeAllTheater();
     stopActivity();
+    torrents?.stop();
   }
   if (!resettingRenderer && win && !win.isDestroyed()) win.webContents.send("auth:state", state);
 },authenticatedMainFetch);
@@ -124,6 +128,8 @@ if (!selectedProfile&&!existsSync(app.getPath("userData")) && existsSync(legacyP
 }
 
 registerLocalization(ipcMain,()=>win);
+torrents = registerTorrents(() => win, authorized);
+app.on("will-quit", () => torrents?.stop());
 const desktop=desktopController(()=>win,createTray,()=>!!tray&&!tray.isDestroyed(),()=>trayCapable,()=>{trayCapable=supportsTray();createTray();});
 onLocalizationChange(()=>{if(tray)createTray();});
 if (process.platform === "linux") app.commandLine.appendSwitch("enable-features", "WebRTCPipeWireCapturer");
@@ -596,6 +602,7 @@ ipcMain.handle("auth:auth-url", event => fromRenderer(event) ? authUrl : null);
 ipcMain.handle("auth:wipe", async (event, serviceIds: unknown) => {
   if (!fromRenderer(event)) return;
   appAccess.reset();
+  await torrents?.wipe();
   for (const id of [...views.keys()]) await removeService(id).catch(() => undefined);
   const ids = Array.isArray(serviceIds) ? serviceIds.filter((id): id is string => typeof id === "string" && /^[\w-]{1,64}$/.test(id)) : [];
   for (const partition of ["persist:discord", ...ids.map((id) => `persist:service-${id}`)]) await session.fromPartition(partition).clearStorageData().catch(() => undefined);
@@ -671,7 +678,7 @@ ipcMain.on("teamspeak:open", (event, link: unknown) => {
 });
 /** A magnet link of a torrent room, for the torrent program of this computer. */
 ipcMain.handle("magnet:open", async (event, link: unknown) => {
-  if (!authorized(event) || typeof link !== "string" || link.length > 200_000 || !/^magnet:\?xt=urn:bt(?:ih|mh):[a-z0-9]+(?:&|$)/i.test(link)) return false;
+  if (!authorized(event) || typeof link !== "string" || link.length > 200_000 || !MAGNET.test(link)) return false;
   return shell.openExternal(link).then(() => true, () => false);
 });
 ipcMain.handle("screen:mode", event => authorized(event) ? (systemPicker ? "system" : "app") : null);

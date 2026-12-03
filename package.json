@@ -1,6 +1,6 @@
 {
   "name": "annoy-client",
-  "version": "0.14.0-alpha.1",
+  "version": "0.15.0-alpha.1",
   "private": true,
   "description": "Desktop client for Annoy servers, with the official Discord one click away",
   "license": "AGPL-3.0-only",
@@ -72,6 +72,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "bittorrent-protocol": "^5.0.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -84,6 +85,7 @@
     "lucide-react": "^1.63.0",
     "mediasoup-client": "^3.25.3",
     "monaco-editor": "0.57.0",
+    "parse-torrent": "^11.0.24",
     "pe-library": "^2.0.1",
     "png-to-ico": "^3.0.2",
     "react": "^19.3.1",
@@ -95,7 +97,8 @@
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.3.5",
+    "webtorrent": "^3.0.21"
   },
   "allowScripts": {
     "electron@45.1.0": true,

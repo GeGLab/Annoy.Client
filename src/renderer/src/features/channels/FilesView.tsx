@@ -16,6 +16,7 @@ import { readChatDraft, writeChatDraft } from "../../chat-state.ts";
 import { useRequestOwner } from "../../lib/use-request-owner.ts";
 import { isCancellation } from "../../../../shared/requests.ts";
 import { onRoomEvent } from "./events.ts";
+import { ReportDialog, type ReportTarget } from "../reports/ReportDialog.tsx";
 
 const ImageViewer = lazy(() => import("../../components/ImageViewer.tsx"));
 const MediaViewer = lazy(() => import("../../components/MediaViewer.tsx"));
@@ -68,6 +69,14 @@ export function FilesView({ accountId, state, channel, perms }: { accountId: str
   const api = apiFor(accountId);
   const canUpload = has(perms, Permission.SEND_MESSAGES) && has(perms, Permission.ATTACH_FILES);
   const canModerate = has(perms, Permission.MANAGE_MESSAGES);
+  const canReport = useStore((s) => s.instances[accountId]?.instance?.contentReports === true);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const reportButton = (attachment: Attachment) => canReport && (
+    <button className="icon-btn" title={translate("reports.action")} aria-label={translate("reports.actionFor", { p0: attachment.filename })} onClick={() => setReporting({ kind: "file", itemId: attachment.id, name: attachment.filename })}>
+      <Icon name="flag" size={16} />
+    </button>
+  );
+  const hiddenMark = (attachment: Attachment) => attachment.hidden && <span className="report-hidden" title={translate("reports.hiddenHint")}><Icon name="eyeOff" size={14} />{translate("reports.hidden")}</span>;
   const names = useMemo(() => new Map(state.members.map((m) => [m.user.id, displayNameOf(m)])), [state.members]);
 
   const fetchFiles = useCallback(async (offset = 0, append = false) => {
@@ -245,9 +254,9 @@ export function FilesView({ accountId, state, channel, perms }: { accountId: str
         {files.map((file) => {
           const { attachment, message } = file;
           const mine = message.author.id === me;
-          if(attachment.url.startsWith('/api/uploads/'))return <div key={attachment.id} className="file-row" role="listitem"><SecureAttachment accountId={accountId} message={message} file={attachment}/>{(mine||canModerate)&&<button className="icon-btn danger" aria-label={translate("common.58727ecc46f1",{p0:(attachment.filename)})} onClick={()=>void remove(file)}><Icon name="trash" size={16}/></button>}</div>;
+          if(attachment.url.startsWith('/api/uploads/'))return <div key={attachment.id} className={`file-row${attachment.hidden ? " is-hidden" : ""}`} role="listitem"><SecureAttachment accountId={accountId} message={message} file={attachment}/>{hiddenMark(attachment)}{reportButton(attachment)}{(mine||canModerate)&&<button className="icon-btn danger" aria-label={translate("common.58727ecc46f1",{p0:(attachment.filename)})} onClick={()=>void remove(file)}><Icon name="trash" size={16}/></button>}</div>;
           return (
-            <div key={attachment.id} className="file-row" role="listitem">
+            <div key={attachment.id} className={`file-row${attachment.hidden ? " is-hidden" : ""}`} role="listitem">
               <button className="file-open" onClick={() => open(file)} title={attachment.contentType.startsWith("image/") || /^(audio|video)\//.test(attachment.contentType) ? translate("common.a01a5fce396e") : translate("expression.b45ae836a031")}>
                 {attachment.contentType.startsWith("image/") ? (
                   <img className="file-thumb" src={api.resolve(attachment.url)} alt="" loading="lazy" decoding="async" />
@@ -264,7 +273,9 @@ export function FilesView({ accountId, state, channel, perms }: { accountId: str
                   {message.content && <span className="file-note truncate">{message.content}</span>}
                 </span>
               </button>
+              {hiddenMark(attachment)}
               <span className="row-actions">
+                {reportButton(attachment)}
                 <button className="icon-btn" title={translate("expression.b45ae836a031")} aria-label={translate("common.f1fe7aee5e4f",{p0:(attachment.filename)})} onClick={() => window.annoy?.download(api.resolve(attachment.url))}>
                   <Icon name="download" size={16} />
                 </button>
@@ -308,6 +319,7 @@ export function FilesView({ accountId, state, channel, perms }: { accountId: str
           <MediaViewer media={media} onClose={() => setMedia(null)} />
         </Suspense>
       )}
+      {reporting && <ReportDialog accountId={accountId} channelId={channel.id} target={reporting} onClose={() => setReporting(null)} />}
     </section>
   );
 }

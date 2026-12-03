@@ -1,4 +1,5 @@
 import { personOf, usePerson, useProfilesRevision } from "../social/profiles.ts";
+import { canReviewReports, useReports } from "../features/reports/reports.ts";
 import { CommunityCover, CommunitySummary, CommunityWelcome, CommunityPulse } from "../features/redesign/LiveExperience.tsx";
 import {rich} from "../lib/localization.ts";
 import {t as translate} from "../../../shared/localization/index.ts";
@@ -21,10 +22,11 @@ import * as ProfilePopover from "@radix-ui/react-popover";
 import { EntityPicker } from "./ui/entity-picker.tsx";
 import { categoryAccepts, has, isVoiceChannel, Permission, type Channel, type Member, type ServerState, type VoiceState } from "@annoy/protocol";
 import { useEffect, useMemo, useState, type DragEvent, type LiHTMLAttributes } from "react";
-import { channelNameTaken, dropFor, moveInOrder, type ChannelDrop } from "../../../shared/channel-order.ts";
+import { dropFor, type ChannelDrop } from "../../../shared/channel-order.ts";
+import { moveChannel } from "../lib/move-channel.ts";
 import { apiFor, editServerNickname, ensureServer, joinVoice, loadServerMembers, navigate, openChannel, openDm, reconnect } from "../client.ts";
 import { channelPerms, displayNameOf, memberColor, rankOf } from "../perms.ts";
-import { getState, setState, toast, useStore } from "../store.ts";
+import { getState, toast, useStore } from "../store.ts";
 import { Chat } from "./Chat.tsx";
 import { VoiceStage } from "./VoiceStage.tsx";
 import { FilesView } from "../features/channels/FilesView.tsx";
@@ -234,7 +236,11 @@ function ChannelList({ accountId, state, me, activeId }: { accountId: string; st
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const perms = state.permissions;
   const isOwner = state.server.ownerId === me;
-  const canSettings = isOwner || [Permission.MANAGE_SERVER, Permission.MANAGE_ROLES, Permission.BAN_MEMBERS].some((p) => has(perms, p));
+  const reportsSupported = useStore((s) => s.instances[accountId]?.instance?.contentReports === true);
+  const canReports = reportsSupported && canReviewReports(state, me);
+  const reports = useReports(accountId, state.server.id, canReports);
+  const reportCount = reports?.items.length ?? 0;
+  const canSettings = isOwner || canReports || [Permission.MANAGE_SERVER, Permission.MANAGE_ROLES, Permission.BAN_MEMBERS].some((p) => has(perms, p));
   const canChannels = has(perms, Permission.MANAGE_CHANNELS);
   const muted = useStore((s) => s.settings.mutedServers.includes(notificationKey(accountId, state.server.id)));
 
@@ -260,21 +266,7 @@ function ChannelList({ accountId, state, me, activeId }: { accountId: string; st
     const rect = row.getBoundingClientRect();
     return event.clientY < rect.top + rect.height / 2 ? ("before" as const) : ("after" as const);
   };
-  const move = async (channel: Channel, drop: ChannelDrop) => {
-    const current = state.channels;
-    const next = moveInOrder(current, channel.id, drop);
-    const order = (list: readonly Channel[]) => [...list].sort((a, b) => a.position - b.position).map((c) => `${c.id}:${c.parentId ?? ""}`).join("|");
-    if (order(next) === order(current)) return;
-    if (channel.type !== "category" && !channel.temporary && (channel.parentId ?? null) !== drop.parentId && channelNameTaken(current, channel.type, channel.name, drop.parentId, channel.id))
-      return toast(translate("channels.nameTaken"));
-    setState((s) => { const server = s.instances[accountId]?.serverStates[state.server.id]; if (server) server.channels = next; });
-    try {
-      await apiFor(accountId).post(`/channels/${channel.id}/move`, drop);
-    } catch (err) {
-      toast((err as Error).message);
-      void ensureServer(accountId, state.server.id, true);
-    }
-  };
+  const move = (channel: Channel, drop: ChannelDrop) => moveChannel(accountId, state, channel, drop);
   const itemProps = (c: Channel): LiHTMLAttributes<HTMLLIElement> => !reorder ? {} : {
     draggable: true,
     className: [c.type === "category" ? "category" : "", dragged?.id === c.id ? "dragging" : "", over?.id === c.id ? `drop-${over.edge}` : ""].filter(Boolean).join(" ") || undefined,
@@ -332,6 +324,9 @@ function ChannelList({ accountId, state, me, activeId }: { accountId: string; st
           )}
           {canSettings && (
             <DropdownMenuItem onSelect={() => openModal({ kind: "serverSettings", accountId, serverId: state.server.id })}>{rich("common.a86cf2b71570",{p0:(<Icon name="gear" />)})}</DropdownMenuItem>
+          )}
+          {reportCount > 0 && (
+            <DropdownMenuItem onSelect={() => openModal({ kind: "serverSettings", accountId, serverId: state.server.id, page: "reports" })}><Icon name="flag" />{translate("reports.tab")}<span className="menu-count">{reportCount}</span></DropdownMenuItem>
           )}
           {canChannels && (
             <>

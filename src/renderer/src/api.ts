@@ -219,11 +219,15 @@ export class Api {
     return this.fetch<T>(path, { method: "POST", headers: { authorization: `Bearer ${this.token}` }, body: form }, signal, WRITE_TIMEOUT_MS);
   }
 
-  /** Saves a room's .torrent; the request needs this session, so it can't be a plain link. */
-  async saveTorrent(path: string, filename: string): Promise<void> {
+  /** A room's .torrent; the request needs this session, so it can't be a plain link. */
+  async torrentFile(path: string): Promise<Blob> {
     const response = await fetch(`${this.baseUrl}/api${path}/file`, { headers: { authorization: `Bearer ${this.token}` }, cache: "no-store", redirect: "error" });
     if (!response.ok) throw new Error(translate("common.044b8ff4fe80"));
-    const url = URL.createObjectURL(await response.blob());
+    return response.blob();
+  }
+
+  async saveTorrent(path: string, filename: string): Promise<void> {
+    const url = URL.createObjectURL(await this.torrentFile(path));
     const link = Object.assign(document.createElement("a"), { href: url, download: filename });
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);

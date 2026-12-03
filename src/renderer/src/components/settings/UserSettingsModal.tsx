@@ -20,6 +20,7 @@ import { deviceChoice, savedDevice, selectableDevices, shownDevice } from "../..
 import { applyTheme } from "../../lib/theme.ts";
 import { registerNavigationGuard, requestNavigation } from "../../lib/navigation-guard.ts";
 import { AppearanceSettings } from "../AppearanceSettings.tsx";
+import { TorrentSettings } from "../../features/torrents/TorrentDownload.tsx";
 import { ShortcutSettings } from "../../features/shortcuts/Shortcuts.tsx";
 import { Input } from "../ui/input.tsx";
 import { ActivityCard } from "../../features/activity/ActivityCard.tsx";
@@ -463,6 +464,7 @@ export function UserSettingsModal() {
             {page === "shortcuts" && <ShortcutSettings settings={draft} update={update} disabled={saving} />}
             {page === "localization"&&<LocalizationSettings draft={draft} onChange={update} disabled={saving}/>}
             {page === "desktop"&&<DesktopSettings status={desktopStatus} draft={desktopDraft} onChange={patch=>setDesktopDraft(current=>current?{...current,...patch}:current)} disabled={saving} loadError={desktopLoadError} refresh={refreshDesktop}/>}
+            {page === "desktop" && <TorrentSettings settings={draft} update={update} disabled={saving} />}
             {page === "expressions" && <MediaLibrarySettings />}
             {page === "integrations" && annoy && <AccountIntegrations />}
             {page === "profile" && (

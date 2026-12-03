@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { channelNameTaken, dropFor, moveInOrder, storedChannelName } from "../../src/shared/channel-order.ts";
+import { channelNameTaken, dropFor, moveInOrder, stepDrop, storedChannelName } from "../../src/shared/channel-order.ts";
 
 const ch = (id, type, parentId, position, extra = {}) => ({ id, type, parentId, position, name: id, serverId: "s", topic: "", ...extra });
 const list = [ch("text", "category", null, 0), ch("geral", "text", "text", 1), ch("memes", "text", "text", 2), ch("voice", "category", null, 3), ch("sala", "voice", "voice", 4), ch("loose", "text", null, 5)];
@@ -45,4 +45,22 @@ test("names: one per type and place, as stored, case aside; temporary rooms are 
   assert.equal(channelNameTaken(list, "text", "geral", "text", "geral"), false, "itself");
   assert.equal(channelNameTaken(list, "category", "VOICE", null), true);
   assert.equal(channelNameTaken([...list, ch("Temp", "voice", "voice", 7, { temporary: true })], "voice", "temp", "voice"), false);
+});
+
+test("one step at a time: inside a category, across its edges, only into categories that take the room", () => {
+  const step = (channels, id, direction) => {
+    const drop = stepDrop(channels, channels.find((c) => c.id === id), direction);
+    return drop && layout(moveInOrder(channels, id, drop));
+  };
+  assert.deepEqual(step(list, "memes", "up"), ["loose", "text: memes,geral", "voice: sala"]);
+  assert.deepEqual(step(list, "geral", "down"), ["loose", "text: memes,geral", "voice: sala"]);
+  assert.deepEqual(step(list, "geral", "up"), ["loose", "geral", "text: memes", "voice: sala"]);
+  assert.deepEqual(step(list, "memes", "down"), ["loose", "text: geral", "voice: memes,sala"]);
+  assert.deepEqual(step(list, "loose", "down"), ["text: loose,geral,memes", "voice: sala"]);
+  assert.equal(step(list, "loose", "up"), null);
+  assert.equal(step(list, "sala", "down"), null);
+  assert.deepEqual(step(list, "voice", "up"), ["loose", "voice: sala", "text: geral,memes"]);
+  assert.equal(step(list, "voice", "down"), null);
+  const voiceOnly = list.map((c) => (c.id === "voice" ? { ...c, categoryKind: "voice" } : c));
+  assert.equal(step(voiceOnly, "memes", "down"), null);
 });

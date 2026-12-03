@@ -2,6 +2,7 @@ import {t as translate} from "../../../../shared/localization/index.ts";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useRef, useSyncExternalStore } from "react";
 import { Button } from "./button.tsx";
+import { Checkbox } from "./checkbox.tsx";
 import { Input } from "./input.tsx";
 import { DialogPresence } from "../../lib/open-dialogs.ts";
 type Request = {
@@ -14,6 +15,9 @@ type Request = {
   value: string;
   confirmLabel: string;
   cancelLabel: string;
+  /** Label of a checkbox under the message; `checked` is its answer. */
+  check?: string;
+  checked: boolean;
   resolve: (value: string | boolean | null) => void;
 };
 let sequence = 0;
@@ -24,7 +28,7 @@ function ask(
   message: string,
   prompt: boolean,
   value = "",
-  options?: { title?: string; confirmLabel?: string; cancelLabel?: string; secret?: boolean },
+  options?: { title?: string; confirmLabel?: string; cancelLabel?: string; secret?: boolean; check?: string },
 ): Promise<string | boolean | null> {
   return new Promise((resolve) => {
     queue.push({
@@ -36,6 +40,8 @@ function ask(
       value,
       confirmLabel: options?.confirmLabel ?? (prompt ? translate("common.717bedea36fc") : translate("common.7b601095df03")),
       cancelLabel: options?.cancelLabel ?? translate("common.bb9dbb406dcb"),
+      check: options?.check,
+      checked: false,
       resolve,
     });
     emit();
@@ -43,6 +49,11 @@ function ask(
 }
 export async function confirmAction(message: string, options?: { title?: string; confirmLabel?: string; cancelLabel?: string }) {
   return (await ask(message, false, "", options)) === true;
+}
+/** Yes or no, plus a checkbox ("don't show again"). */
+export async function confirmWithCheck(message: string, options: { title?: string; confirmLabel?: string; cancelLabel?: string; check: string }): Promise<{ accepted: boolean; checked: boolean }> {
+  const pending = ask(message, false, "", options), request = queue[queue.length - 1]!;
+  return { accepted: (await pending) === true, checked: request.checked };
 }
 export async function promptText(message: string, value = "", options?: { confirmLabel?: string; secret?: boolean }) {
   const result = await ask(message, true, value, options);
@@ -95,6 +106,7 @@ export function ActionDialogHost() {
                 autoFocus
               />
             )}
+            {request.check && <label className="action-dialog-check"><Checkbox defaultChecked={false} onChange={(e) => { request.checked = e.target.checked; }} />{request.check}</label>}
             </div>
             <div className="action-dialog-actions">
               <AlertDialog.Cancel asChild><Button variant="secondary">

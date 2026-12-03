@@ -101,7 +101,7 @@ export type Modal =
   | { kind: "shortcuts" }
   | { kind: "search"; accountId: string; serverId?: string; channelId?: string }
   | { kind: "createServer"; accountId?: string; initialMode?: "create" | "join" }
-  | { kind: "serverSettings"; accountId: string; serverId: string; page?: "overview" | "roles" | "bans" | "stickers" | "integrations" | "advanced" }
+  | { kind: "serverSettings"; accountId: string; serverId: string; page?: "overview" | "roles" | "bans" | "stickers" | "integrations" | "reports" | "advanced" }
   | { kind: "channelSettings"; accountId: string; serverId: string; channelId: string }
   | { kind: "createChannel"; accountId: string; serverId: string; parentId: string | null; type: CreatableChannel }
   | { kind: "invite"; accountId: string; serverId: string }
@@ -181,6 +181,8 @@ export interface Settings extends LocalizationPreferences {
   linkPreviewsShow: boolean;
   /** Torrent rooms: a table whose rows expand, or a list with a side panel. */
   torrentView: "table" | "panel";
+  /** Says that the IP address is visible before every torrent download in the app. */
+  torrentWarning: boolean;
   /** Keys the person changed (features/shortcuts); the others keep their default. */
   shortcuts: import("./features/shortcuts/model.ts").ShortcutChanges;
 }
@@ -302,6 +304,7 @@ const DEFAULT_SETTINGS: Settings = {
   linkPreviewsSend: true,
   linkPreviewsShow: true,
   torrentView: "table",
+  torrentWarning: true,
   shortcuts: {},
 };
 

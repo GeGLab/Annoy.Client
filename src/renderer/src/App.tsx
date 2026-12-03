@@ -18,6 +18,7 @@ import { ConnectionOverlay, useConnectionBlocked } from "./components/Connection
 import { VoiceStatusBar } from "./components/VoiceStatusBar.tsx";
 import { SettingsGuard } from "./components/settings/SettingsGuard.tsx";
 import { useDesktopActivity } from "./features/activity/use-activity.ts";
+import { useTorrentEngine } from "./features/torrents/downloads.ts";
 import { useAwayStatus } from "./features/activity/use-away.ts";
 import { disconnectDirectCall } from "./features/direct-calls.ts";
 import { DirectCallPanel } from "./components/DirectCallPanel.tsx";
@@ -127,6 +128,7 @@ function useWhere() {
 function WorkspaceActivity() {
   useDesktopActivity();
   useAwayStatus();
+  useTorrentEngine();
   useWhere();
   useEffect(() => () => { void window.annoy?.activity.configure({ games: false, music: false, development: false }); }, []);
   return null;
