@@ -2906,5 +2906,7 @@
   "reports.remove": "Elimina",
   "reports.removeConfirm": "Eliminare {p0}? L'azione è irreversibile.",
   "news.reports.title": "Segnala file e torrent",
-  "news.reports.body": "Nelle stanze di file e di torrent, il pulsante Segnala avvisa i moderatori. Con 5 segnalazioni, l'elemento resta nascosto fino alla revisione."
+  "news.reports.body": "Nelle stanze di file e di torrent, il pulsante Segnala avvisa i moderatori. Con 5 segnalazioni, l'elemento resta nascosto fino alla revisione.",
+  "news.torrentFile.title": "File .torrent su iPhone",
+  "news.torrentFile.body": "Nell'app web, \"Scarica .torrent\" apre la condivisione dell'iPhone per salvare il file."
 }

@@ -2906,5 +2906,7 @@
   "reports.remove": "Apagar",
   "reports.removeConfirm": "Apagar {p0}? Isso não pode ser desfeito.",
   "news.reports.title": "Denuncie arquivos e torrents",
-  "news.reports.body": "Nas salas de arquivos e de torrent, o botão Denunciar avisa os moderadores. Com 5 denúncias, o item fica oculto até a revisão."
+  "news.reports.body": "Nas salas de arquivos e de torrent, o botão Denunciar avisa os moderadores. Com 5 denúncias, o item fica oculto até a revisão.",
+  "news.torrentFile.title": "Arquivos .torrent no iPhone",
+  "news.torrentFile.body": "No app web, \"Baixar .torrent\" abre o compartilhamento do iPhone para salvar o arquivo."
 }
